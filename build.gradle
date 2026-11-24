@@ -7,8 +7,6 @@ plugins {
 version = "0.1"
 group = "com.example"
 
-
-
 repositories {
     mavenCentral()
 }
@@ -23,8 +21,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-
-
 application {
     mainClass = "com.example.Application"
 }
@@ -34,14 +30,7 @@ java {
     targetCompatibility = JavaVersion.toVersion("17")
 }
 
-
-
-
 graalvmNative.toolchainDetection = false
-
-
-
-
 
 micronaut {
     runtime("netty")
@@ -51,8 +40,6 @@ micronaut {
         annotations("com.example.*")
     }
     aot {
-        // Please review carefully the optimizations enabled below
-        // Check https://micronaut-projects.github.io/micronaut-aot/latest/guide/ for more details
         optimizeServiceLoading = false
         convertYamlToJava = false
         precomputeOperations = true
@@ -62,13 +49,8 @@ micronaut {
         optimizeNetty = true
         replaceLogbackXml = true
     }
-
 }
 
-
-
-
-
-
-
-
+tasks.named("test") {
+    useJUnitPlatform()
+}

@@ -1,7 +1,9 @@
 Thumbs.db
 .DS_Store
 .gradle
+gradle-local.properties
 build/
+data/
 target/
 out/
 .micronaut/

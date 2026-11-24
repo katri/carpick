@@ -1,8 +1,8 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
 
-
-
-
-
-
-rootProject.name="carpick"
-
+rootProject.name = "carpick"
