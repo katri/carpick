@@ -1,0 +1,78 @@
+package com.example.web;
+
+import com.example.domain.ContactSubmission;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ContactFormValidatorTest {
+
+    private final ContactFormValidator validator = new ContactFormValidator();
+
+    @Test
+    void validFormHasNoErrors() {
+        ContactForm form = validForm();
+        assertTrue(validator.validate(form, Set.of(15L, 36L)).isEmpty());
+    }
+
+    @Test
+    void missingFieldsProduceErrors() {
+        ContactForm form = new ContactForm();
+        Map<String, String> errors = validator.validate(form, Set.of(1L));
+        assertFalse(errors.isEmpty());
+        assertEquals(4, errors.size());
+    }
+
+    @Test
+    void eiAnswerIsValidWithoutLicenceError() {
+        ContactForm form = validForm();
+        form.setValidDrivingLicense(false);
+        assertTrue(validator.validate(form, Set.of(15L)).isEmpty());
+    }
+
+    @Test
+    void invalidCarBrandIdFails() {
+        ContactForm form = validForm();
+        form.setCarBrandIds(List.of(999L));
+        Map<String, String> errors = validator.validate(form, Set.of(15L));
+        assertTrue(errors.containsKey("carBrandIds"));
+    }
+
+    @Test
+    void applyToFormCopiesSavedValues() {
+        ContactForm form = new ContactForm();
+        ContactSubmission saved = new ContactSubmission(
+                1, "s", "Mari Maasikas", "+372555", true,
+                Instant.now(), Instant.now(), List.of(15L, 17L));
+        validator.applyToForm(form, saved);
+        assertEquals("Mari Maasikas", form.getFullName());
+        assertEquals(List.of(15L, 17L), form.getCarBrandIds());
+        assertTrue(form.getValidDrivingLicense());
+    }
+
+    @Test
+    void applyToFormCopiesEiAnswerAsFalse() {
+        ContactForm form = new ContactForm();
+        ContactSubmission saved = new ContactSubmission(
+                1, "s", "Kati", "555", false,
+                Instant.now(), Instant.now(), List.of(1L));
+        validator.applyToForm(form, saved);
+        assertEquals(Boolean.FALSE, form.getValidDrivingLicense());
+    }
+
+    private static ContactForm validForm() {
+        ContactForm form = new ContactForm();
+        form.setFullName("Test User");
+        form.setPhone("+372 5123456");
+        form.setCarBrandIds(List.of(15L));
+        form.setValidDrivingLicense(true);
+        return form;
+    }
+}

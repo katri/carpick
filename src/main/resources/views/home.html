@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="et" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CarPick</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 42rem;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            line-height: 1.5;
+        }
+        label { display: block; margin-top: 1rem; font-weight: 600; }
+        input[type="text"], input[type="tel"], select {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            margin-top: 0.25rem;
+            padding: 0.35rem;
+        }
+        select.car-brand-select[multiple] { min-height: 14rem; }
+        .select-hint {
+            font-size: 0.9rem;
+            color: #444;
+            margin-top: 0.25rem;
+            font-weight: normal;
+        }
+        .field-error { color: #b00020; font-size: 0.9rem; margin-top: 0.25rem; }
+        .banner { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
+        .banner.error { background: #fde8e8; border: 1px solid #b00020; }
+        .banner.ok { background: #e6f4ea; border: 1px solid #1e7e34; }
+        .checkbox-row {
+            border: none;
+            margin: 1rem 0 0;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 1.25rem;
+        }
+        .checkbox-row legend.question {
+            font-weight: 600;
+            padding: 0;
+            margin: 0;
+        }
+        .checkbox-row label.option {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-weight: normal;
+            margin: 0;
+            min-height: 2.75rem;
+        }
+        .checkbox-row .field-error { flex-basis: 100%; margin-top: 0.25rem; }
+        .checkbox-row input[type="radio"] {
+            width: 1.125rem;
+            height: 1.125rem;
+            margin: 0;
+        }
+        button[type="submit"] {
+            margin-top: 1.5rem;
+            padding: 0.65rem 1.25rem;
+            min-height: 2.75rem;
+        }
+        @media (max-width: 480px) {
+            body { margin: 1rem auto; }
+            select.car-brand-select[multiple] {
+                min-height: 9rem;
+                font-size: 1rem;
+                padding: 0.5rem;
+            }
+            .checkbox-row {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            .checkbox-row legend.question {
+                flex-basis: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<h1>Vali soovitud automark või -margid</h1>
+<p>Palun sisestage enda kontaktandmed ning automargid, millest olete huvitatud.</p>
+
+<div th:if="${errorSummary}" class="banner error" role="alert" th:text="${errorSummary}"></div>
+<div th:if="${successMessage}" class="banner ok" role="status" th:text="${successMessage}"></div>
+
+<form method="post" th:action="@{/save}" th:object="${form}">
+    <div>
+        <label for="fullName">Ees- ja perekonnanimi</label>
+        <input type="text" id="fullName" th:field="*{fullName}" autocomplete="name" required
+               th:aria-invalid="${errors != null and errors.containsKey('fullName') ? 'true' : 'false'}"
+               aria-describedby="fullName-error">
+        <p id="fullName-error"
+           th:if="${errors != null and errors.containsKey('fullName')}"
+           class="field-error"
+           role="alert"
+           th:text="${errors.fullName}"></p>
+    </div>
+
+    <div>
+        <label for="phone">Kontakttelefon</label>
+        <input type="tel" id="phone" th:field="*{phone}" autocomplete="tel" required
+               th:aria-invalid="${errors != null and errors.containsKey('phone') ? 'true' : 'false'}"
+               aria-describedby="phone-error">
+        <p id="phone-error"
+           th:if="${errors != null and errors.containsKey('phone')}"
+           class="field-error"
+           role="alert"
+           th:text="${errors.phone}"></p>
+    </div>
+
+    <div>
+        <label for="carBrandIds">Automargid</label>
+        <p class="select-hint" id="carBrandIds-hint">
+            Mitme automargi valimiseks kasuta mobiilis pikka vajutust või lauaarvutis Ctrl-klahvi.
+        </p>
+        <select id="carBrandIds" class="car-brand-select" multiple required
+                th:field="*{carBrandIds}"
+                aria-describedby="carBrandIds-hint carBrandIds-error"
+                th:aria-invalid="${errors != null and errors.containsKey('carBrandIds') ? 'true' : 'false'}">
+            <option th:each="brand : ${carBrands}"
+                    th:value="${brand.id}"
+                    th:text="${brand.displayLabel}">
+            </option>
+        </select>
+        <p id="carBrandIds-error"
+           th:if="${errors != null and errors.containsKey('carBrandIds')}"
+           class="field-error"
+           role="alert"
+           th:text="${errors.carBrandIds}"></p>
+    </div>
+
+    <fieldset class="checkbox-row"
+              th:attr="aria-describedby=${errors != null and errors.containsKey('validDrivingLicense')} ? 'validDrivingLicense-error' : null">
+        <legend class="question">Kas Teil on kehtiv juhiluba?</legend>
+
+        <label class="option">
+            <input type="radio"
+                   th:field="*{validDrivingLicense}"
+                   th:value="true"
+                   required
+                   th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
+            Jah
+        </label>
+
+        <label class="option">
+            <input type="radio"
+                   th:field="*{validDrivingLicense}"
+                   th:value="false"
+                   required
+                   th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
+            Ei
+        </label>
+
+        <p id="validDrivingLicense-error"
+           th:if="${errors != null and errors.containsKey('validDrivingLicense')}"
+           class="field-error"
+           role="alert"
+           th:text="${errors.validDrivingLicense}">
+        </p>
+    </fieldset>
+
+    <button type="submit">Salvesta</button>
+</form>
+</body>
+</html>
