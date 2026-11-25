@@ -19,4 +19,10 @@ class SessionCookiesTest {
         String created = SessionCookies.resolveOrCreate(Optional.empty());
         assertFalse(created.isBlank());
     }
+
+    @Test
+    void createsUuidWhenCookieBlank() {
+        String created = SessionCookies.resolveOrCreate(Optional.of("   "));
+        assertFalse(created.isBlank());
+    }
 }
