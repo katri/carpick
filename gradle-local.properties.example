@@ -1,0 +1,7 @@
+# Copy to gradle-local.properties and set your JDK 17+ install (not Java 8).
+# gradle-local.properties is gitignored — one file per machine.
+#
+# IntelliJ: Settings → Build Tools → Gradle → Gradle JVM path, or %USERPROFILE%\.jdks\...
+# Use forward slashes on Windows — Gradle accepts them.
+#
+org.gradle.java.home=C:/Users/YOU/.jdks/ms-17.0.20.1

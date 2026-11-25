@@ -2,6 +2,7 @@ plugins {
     id("io.micronaut.application") version "4.6.2"
     id("com.gradleup.shadow") version "8.3.9"
     id("io.micronaut.aot") version "4.6.2"
+    id("jacoco")
 }
 
 version = "0.1"
@@ -64,4 +65,43 @@ micronaut {
 
 tasks.named("test") {
     useJUnitPlatform()
+    finalizedBy(tasks.named("jacocoTestReport"))
+}
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+def jacocoClassFilter = { classDirs ->
+    files(classDirs.files.collect {
+        fileTree(dir: it, exclude: [
+                "com/example/**/\$*",
+                "com/example/Application*.class"
+        ])
+    })
+}
+
+tasks.named("jacocoTestReport") {
+    dependsOn(tasks.named("test"))
+    classDirectories.setFrom(jacocoClassFilter(classDirectories))
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named("jacocoTestCoverageVerification") {
+    dependsOn(tasks.named("test"))
+    classDirectories.setFrom(jacocoClassFilter(classDirectories))
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("jacocoTestCoverageVerification"))
 }
