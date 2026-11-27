@@ -16,8 +16,8 @@ public class ContactService {
         this.contactSubmissionRepository = contactSubmissionRepository;
     }
 
-    public void save(String sessionId, ContactForm form) {
-        contactSubmissionRepository.save(
+    public void create(String sessionId, ContactForm form) {
+        contactSubmissionRepository.insert(
                 sessionId,
                 form.getFullName(),
                 form.getPhone(),
@@ -26,7 +26,18 @@ public class ContactService {
         );
     }
 
-    public Optional<ContactSubmission> findBySession(String sessionId) {
-        return contactSubmissionRepository.findBySessionId(sessionId);
+    public void update(long submissionId, String sessionId, ContactForm form) {
+        contactSubmissionRepository.update(
+                submissionId,
+                sessionId,
+                form.getFullName(),
+                form.getPhone(),
+                "true".equalsIgnoreCase(form.getValidDrivingLicense()),
+                form.getCarBrandIds()
+        );
+    }
+
+    public Optional<ContactSubmission> findLatestBySession(String sessionId) {
+        return contactSubmissionRepository.findLatestBySessionId(sessionId);
     }
 }

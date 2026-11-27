@@ -55,6 +55,7 @@ class ContactFormValidatorTest {
         assertEquals("Mari Maasikas", form.getFullName());
         assertEquals(List.of(15L, 17L), form.getCarBrandIds());
         assertEquals("true", form.getValidDrivingLicense());
+        assertEquals("1", form.getSubmissionId());
     }
 
     @Test

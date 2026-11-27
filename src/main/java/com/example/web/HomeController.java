@@ -1,6 +1,7 @@
 package com.example.web;
 
 import com.example.domain.CarBrand;
+import com.example.domain.ContactSubmission;
 import com.example.service.CarBrandService;
 import com.example.service.ContactService;
 import io.micronaut.http.HttpResponse;
@@ -48,6 +49,28 @@ public class HomeController {
                 .cookie(SessionCookies.sessionCookie(sessionId));
     }
 
+    @Post(value = "/edit-latest", consumes = MediaType.APPLICATION_FORM_URLENCODED)
+    @View("home")
+    public HttpResponse<Map<String, Object>> editLatest(
+            @CookieValue(SessionCookies.NAME) Optional<String> sessionCookie
+    ) {
+        String sessionId = SessionCookies.resolveOrCreate(sessionCookie);
+        List<CarBrand> carBrands = carBrandService.listNestedBrands();
+        Optional<ContactSubmission> latest = contactService.findLatestBySession(sessionId);
+        ContactForm form = new ContactForm();
+        Map<String, Object> model = buildPageModel(form, carBrands);
+
+        if (latest.isEmpty()) {
+            model.put("errorSummary", "Viimaseid andmeid ei leitud. Palun esitage uued andmeid.");
+        } else {
+            contactFormValidator.applyToForm(form, latest.get());
+            model.put("form", form);
+            model.put("infoMessage", "Muudate viimati sisestatud andmeid. Salvesta muudatused või tühista.");
+        }
+
+        return HttpResponse.ok(model).cookie(SessionCookies.sessionCookie(sessionId));
+    }
+
     @Post(value = "/save", consumes = MediaType.APPLICATION_FORM_URLENCODED)
     @View("home")
     public HttpResponse<Map<String, Object>> save(
@@ -65,7 +88,13 @@ public class HomeController {
             return HttpResponse.ok(model).cookie(SessionCookies.sessionCookie(sessionId));
         }
 
-        contactService.save(sessionId, form);
+        Long submissionId = form.resolvedSubmissionId();
+        if (submissionId == null) {
+            contactService.create(sessionId, form);
+        } else {
+            contactService.update(submissionId, sessionId, form);
+        }
+
         Map<String, Object> model = buildPageModel(new ContactForm(), carBrands);
         model.put("successMessage", "Andmed on salvestatud.");
         return HttpResponse.ok(model).cookie(SessionCookies.sessionCookie(sessionId));

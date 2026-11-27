@@ -18,9 +18,19 @@
 
     <div th:if="${errorSummary}" class="alert alert-danger" role="alert" th:text="${errorSummary}"></div>
     <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${infoMessage}" class="alert alert-info" role="status" th:text="${infoMessage}"></div>
 
-    <form method="post" th:action="@{/save}" th:object="${form}" class="card shadow-sm border-0">
+    <form id="contact-form" method="post" th:action="@{/save}" th:object="${form}" class="card shadow-sm border-0"
+          th:with="editMode=${form.submissionId != null and !#strings.isEmpty(form.submissionId)},
+                   formHasContent=${(form.fullName != null and !#strings.isEmpty(form.fullName))
+                       or (form.phone != null and !#strings.isEmpty(form.phone))
+                       or (form.carBrandIds != null and !form.carBrandIds.isEmpty())
+                       or (form.validDrivingLicense != null and !#strings.isEmpty(form.validDrivingLicense))},
+                   cancelDisabled=${!editMode and !formHasContent}"
+          th:attr="data-edit-mode=${editMode}">
         <div class="card-body p-4">
+            <input th:if="${form.submissionId != null and !#strings.isEmpty(form.submissionId)}"
+                   type="hidden" name="submissionId" th:value="${form.submissionId}">
             <div class="mb-3">
                 <label for="fullName" class="form-label">Ees- ja perekonnanimi</label>
                 <input type="text" name="fullName" id="fullName" class="form-control"
@@ -103,10 +113,68 @@
                 </div>
             </fieldset>
 
-            <button type="submit" class="btn btn-primary w-100 w-sm-auto">Salvesta</button>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                <button type="submit" class="btn btn-primary">Salvesta</button>
+                <button id="edit-latest-btn" type="submit" class="btn btn-outline-secondary"
+                        th:classappend="${editMode} ? ' d-none' : ''"
+                        th:disabled="${!editMode and formHasContent}"
+                        th:formaction="@{/edit-latest}">Muuda viimati sisestatud andmeid</button>
+                <a id="cancel-btn" class="btn btn-outline-secondary" role="button"
+                   th:href="${cancelDisabled} ? null : @{/}"
+                   th:classappend="${cancelDisabled} ? ' disabled' : ''"
+                   th:aria-disabled="${cancelDisabled}"
+                   th:tabindex="${cancelDisabled} ? -1 : 0"
+                   th:data-home-url="@{/}">Tühista</a>
+            </div>
         </div>
     </form>
 </div>
 <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+<script>
+    (function () {
+        const form = document.getElementById('contact-form');
+        const editBtn = document.getElementById('edit-latest-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const homeUrl = cancelBtn.dataset.homeUrl;
+        const editMode = form.dataset.editMode === 'true';
+
+        function hasFormData() {
+            const name = document.getElementById('fullName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const brands = document.getElementById('carBrandIds').selectedOptions.length > 0;
+            const licence = form.querySelector('input[name="validDrivingLicense"]:checked');
+            return Boolean(name || phone || brands || licence);
+        }
+
+        function setCancelEnabled(enabled) {
+            if (enabled) {
+                cancelBtn.href = homeUrl;
+                cancelBtn.classList.remove('disabled');
+                cancelBtn.setAttribute('aria-disabled', 'false');
+                cancelBtn.tabIndex = 0;
+            } else {
+                cancelBtn.removeAttribute('href');
+                cancelBtn.classList.add('disabled');
+                cancelBtn.setAttribute('aria-disabled', 'true');
+                cancelBtn.tabIndex = -1;
+            }
+        }
+
+        function refreshAuxiliaryButtons() {
+            if (editMode) {
+                return;
+            }
+            const hasData = hasFormData();
+            editBtn.disabled = hasData;
+            setCancelEnabled(hasData);
+        }
+
+        if (!editMode) {
+            form.addEventListener('input', refreshAuxiliaryButtons);
+            form.addEventListener('change', refreshAuxiliaryButtons);
+            refreshAuxiliaryButtons();
+        }
+    })();
+</script>
 </body>
 </html>

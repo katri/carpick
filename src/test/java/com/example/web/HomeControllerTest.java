@@ -1,5 +1,6 @@
 package com.example.web;
 
+import com.example.domain.ContactSubmission;
 import com.example.service.ContactService;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -33,6 +34,8 @@ class HomeControllerTest {
         assertTrue(response.body().contains("name=\"fullName\""));
         assertTrue(response.body().contains("name=\"validDrivingLicense\""));
         assertTrue(response.body().contains("/webjars/bootstrap/5.3.3/css/bootstrap.min.css"));
+        assertTrue(response.body().contains("Muuda viimati sisestatud andmeid"));
+        assertTrue(response.body().contains("Tühista"));
         assertTrue(response.getCookies().contains(SessionCookies.NAME));
     }
 
@@ -54,8 +57,108 @@ class HomeControllerTest {
         assertFalse(again.body().contains("Karl Test"));
         assertEquals(
                 "Karl Test",
-                contactService.findBySession(session.getValue()).orElseThrow().fullName()
+                contactService.findLatestBySession(session.getValue()).orElseThrow().fullName()
         );
+    }
+
+    @Test
+    void secondSaveInsertsAnotherRowForSameSession() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        String first = "fullName=First&phone=1&carBrandIds=15&validDrivingLicense=true";
+        client.toBlocking().exchange(
+                HttpRequest.POST("/save", first)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        String second = "fullName=Second&phone=2&carBrandIds=16&validDrivingLicense=true";
+        client.toBlocking().exchange(
+                HttpRequest.POST("/save", second)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertEquals(
+                "Second",
+                contactService.findLatestBySession(session.getValue()).orElseThrow().fullName()
+        );
+    }
+
+    @Test
+    void editLatestLoadsLastSubmissionIntoForm() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        String body = "fullName=Edit+Me&phone=555&carBrandIds=15&validDrivingLicense=true";
+        client.toBlocking().exchange(
+                HttpRequest.POST("/save", body)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        HttpResponse<String> editResponse = client.toBlocking().exchange(
+                HttpRequest.POST("/edit-latest", "")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertEquals(200, editResponse.status().getCode());
+        String html = editResponse.body();
+        assertTrue(html.contains("Edit Me"));
+        assertTrue(html.contains("Tühista"));
+        assertTrue(html.contains("id=\"edit-latest-btn\""));
+        assertTrue(html.contains("d-none"));
+        assertTrue(html.contains("name=\"submissionId\""));
+    }
+
+    @Test
+    void updateSubmissionDoesNotCreateNewRow() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        client.toBlocking().exchange(
+                HttpRequest.POST("/save", "fullName=Before&phone=1&carBrandIds=15&validDrivingLicense=true")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        long idBefore = contactService.findLatestBySession(session.getValue()).orElseThrow().id();
+
+        client.toBlocking().exchange(
+                HttpRequest.POST("/edit-latest", "")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        client.toBlocking().exchange(
+                HttpRequest.POST(
+                        "/save",
+                        "submissionId=" + idBefore
+                                + "&fullName=After&phone=2&carBrandIds=16&validDrivingLicense=false"
+                )
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        ContactSubmission latest = contactService.findLatestBySession(session.getValue()).orElseThrow();
+        assertEquals(idBefore, latest.id());
+        assertEquals("After", latest.fullName());
+        assertFalse(latest.validDrivingLicense());
     }
 
     @Test
@@ -97,7 +200,7 @@ class HomeControllerTest {
         assertEquals(200, response.status().getCode());
         String html = response.body();
         assertTrue(html.contains("Palun parandage väljad enne salvestamist."));
-        assertTrue(html.contains("Ees- ja perekonnanimi on kohustuslik."));
+        assertTrue(html.contains("Ees- ja perekonnanimi on kohustuslikud."));
         assertTrue(html.contains("Palun märgistage Jah või Ei."));
     }
 
@@ -120,7 +223,7 @@ class HomeControllerTest {
         assertTrue(saveResponse.body().contains("salvestatud"));
         assertFalse(saveResponse.body().contains("Peeter Ei"));
 
-        var saved = contactService.findBySession(session.getValue()).orElseThrow();
+        var saved = contactService.findLatestBySession(session.getValue()).orElseThrow();
         assertEquals("Peeter Ei", saved.fullName());
         assertFalse(saved.validDrivingLicense());
 

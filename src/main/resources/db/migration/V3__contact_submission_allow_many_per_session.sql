@@ -1,0 +1,1 @@
+ALTER TABLE contact_submission DROP CONSTRAINT IF EXISTS uq_contact_submission_session;

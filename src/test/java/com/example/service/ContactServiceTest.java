@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @MicronautTest
 class ContactServiceTest {
@@ -18,18 +19,37 @@ class ContactServiceTest {
     ContactService contactService;
 
     @Test
-    void saveUpdatesSameSessionInsteadOfInsertingAgain() {
+    void createInsertsNewRowEachTimeForSameSession() {
         String session = UUID.randomUUID().toString();
-        ContactForm first = form("Ülle Uns", "+372 1", List.of(29L));
-        contactService.save(session, first);
+        contactService.create(session, form("Ülle Uns", "+372 1", List.of(29L)));
+        contactService.create(session, form("Ülle Uus", "+372 2", List.of(36L)));
 
-        ContactForm second = form("Ülle Uus", "+372 2", List.of(36L));
-        contactService.save(session, second);
+        ContactSubmission latest = contactService.findLatestBySession(session).orElseThrow();
+        assertEquals("Ülle Uus", latest.fullName());
 
-        ContactSubmission saved = contactService.findBySession(session).orElseThrow();
-        assertEquals("Ülle Uus", saved.fullName());
-        assertEquals("+372 2", saved.phone());
-        assertEquals(List.of(36L), saved.carBrandIds());
+        ContactForm editForm = form("Ülle Parandatud", "+372 3", List.of(15L));
+        contactService.update(latest.id(), session, editForm);
+
+        ContactSubmission afterUpdate = contactService.findLatestBySession(session).orElseThrow();
+        assertEquals(latest.id(), afterUpdate.id());
+        assertEquals("Ülle Parandatud", afterUpdate.fullName());
+        assertEquals("+372 3", afterUpdate.phone());
+        assertEquals(List.of(15L), afterUpdate.carBrandIds());
+    }
+
+    @Test
+    void updateDoesNotChangeSubmissionId() {
+        String session = UUID.randomUUID().toString();
+        contactService.create(session, form("A", "+1", List.of(29L)));
+        ContactSubmission first = contactService.findLatestBySession(session).orElseThrow();
+        contactService.create(session, form("B", "+2", List.of(36L)));
+        ContactSubmission latest = contactService.findLatestBySession(session).orElseThrow();
+        assertNotEquals(first.id(), latest.id());
+
+        contactService.update(latest.id(), session, form("B muudetud", "+2", List.of(36L)));
+        ContactSubmission updated = contactService.findLatestBySession(session).orElseThrow();
+        assertEquals(latest.id(), updated.id());
+        assertEquals("B muudetud", updated.fullName());
     }
 
     private static ContactForm form(String fullName, String phone, List<Long> brandIds) {

@@ -19,10 +19,12 @@ import java.util.Optional;
 @Requires(beans = DataSource.class)
 public class ContactSubmissionRepository {
 
-    private static final String FIND_BY_SESSION = """
+    private static final String FIND_LATEST_BY_SESSION = """
             SELECT id, session_id, full_name, phone, valid_driving_license, created_at, updated_at
             FROM contact_submission
             WHERE session_id = ?
+            ORDER BY created_at DESC, id DESC
+            FETCH FIRST 1 ROW ONLY
             """;
 
     private static final String SELECT_INTERESTS = """
@@ -36,10 +38,10 @@ public class ContactSubmissionRepository {
             VALUES (?, ?, ?, ?, ?, ?)
             """;
 
-    private static final String UPDATE_SUBMISSION = """
+    private static final String UPDATE_SUBMISSION_BY_ID = """
             UPDATE contact_submission
             SET full_name = ?, phone = ?, valid_driving_license = ?, updated_at = ?
-            WHERE session_id = ?
+            WHERE id = ? AND session_id = ?
             """;
 
     private static final String DELETE_INTERESTS = """
@@ -56,9 +58,9 @@ public class ContactSubmissionRepository {
         this.dataSource = dataSource;
     }
 
-    public Optional<ContactSubmission> findBySessionId(String sessionId) {
+    public Optional<ContactSubmission> findLatestBySessionId(String sessionId) {
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(FIND_BY_SESSION)) {
+             PreparedStatement statement = connection.prepareStatement(FIND_LATEST_BY_SESSION)) {
             statement.setString(1, sessionId);
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
@@ -73,51 +75,85 @@ public class ContactSubmissionRepository {
         }
     }
 
-    public void save(
+    public void insert(
             String sessionId,
             String fullName,
             String phone,
             boolean validDrivingLicense,
             List<Long> carBrandIds
     ) {
+        transactionalWrite(
+                connection -> {
+                    Instant now = Instant.now();
+                    long submissionId = insertSubmission(
+                            connection, sessionId, fullName, phone, validDrivingLicense, now
+                    );
+                    replaceInterests(connection, submissionId, carBrandIds);
+                },
+                "Failed to save contact submission"
+        );
+    }
+
+    public void update(
+            long submissionId,
+            String sessionId,
+            String fullName,
+            String phone,
+            boolean validDrivingLicense,
+            List<Long> carBrandIds
+    ) {
+        transactionalWrite(
+                connection -> {
+                    Instant now = Instant.now();
+                    int updated = updateSubmissionById(
+                            connection, submissionId, sessionId, fullName, phone, validDrivingLicense, now
+                    );
+                    if (updated == 0) {
+                        throw new RepositoryException("Contact submission not found for update");
+                    }
+                    replaceInterests(connection, submissionId, carBrandIds);
+                },
+                "Failed to update contact submission"
+        );
+    }
+
+    private void transactionalWrite(TransactionWork work, String failureMessage) {
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                Instant now = Instant.now();
-                Optional<Long> existing = findSubmissionId(connection, sessionId);
-                long submissionId;
-                if (existing.isPresent()) {
-                    submissionId = existing.get();
-                    updateSubmission(connection, sessionId, fullName, phone, validDrivingLicense, now);
-                } else {
-                    submissionId = insertSubmission(
-                            connection, sessionId, fullName, phone, validDrivingLicense, now
-                    );
-                }
-                replaceInterests(connection, submissionId, carBrandIds);
+                work.execute(connection);
                 connection.commit();
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(true);
+            } catch (SQLException failure) {
+                rollbackAndThrowSql(failure, connection);
+            } catch (RuntimeException failure) {
+                rollbackAndThrowRuntime(failure, connection);
             }
         } catch (SQLException e) {
-            throw new RepositoryException("Failed to save contact submission", e);
+            throw new RepositoryException(failureMessage, e);
         }
     }
 
-    private static Optional<Long> findSubmissionId(Connection connection, String sessionId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT id FROM contact_submission WHERE session_id = ?")) {
-            statement.setString(1, sessionId);
-            try (ResultSet rs = statement.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(rs.getLong("id"));
-                }
-                return Optional.empty();
-            }
+    private static void rollbackAndThrowSql(SQLException failure, Connection connection) throws SQLException {
+        rollbackSuppressingFailures(failure, connection);
+        throw failure;
+    }
+
+    private static void rollbackAndThrowRuntime(RuntimeException failure, Connection connection) {
+        rollbackSuppressingFailures(failure, connection);
+        throw failure;
+    }
+
+    private static void rollbackSuppressingFailures(Throwable failure, Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
         }
+    }
+
+    @FunctionalInterface
+    private interface TransactionWork {
+        void execute(Connection connection) throws SQLException;
     }
 
     private static long insertSubmission(
@@ -147,21 +183,23 @@ public class ContactSubmissionRepository {
         }
     }
 
-    private static void updateSubmission(
+    private static int updateSubmissionById(
             Connection connection,
+            long submissionId,
             String sessionId,
             String fullName,
             String phone,
             boolean validDrivingLicense,
             Instant now
     ) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(UPDATE_SUBMISSION)) {
+        try (PreparedStatement statement = connection.prepareStatement(UPDATE_SUBMISSION_BY_ID)) {
             statement.setString(1, fullName);
             statement.setString(2, phone);
             statement.setBoolean(3, validDrivingLicense);
             statement.setTimestamp(4, Timestamp.from(now));
-            statement.setString(5, sessionId);
-            statement.executeUpdate();
+            statement.setLong(5, submissionId);
+            statement.setString(6, sessionId);
+            return statement.executeUpdate();
         }
     }
 

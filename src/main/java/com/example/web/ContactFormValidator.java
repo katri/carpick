@@ -40,5 +40,6 @@ public class ContactFormValidator {
         form.setPhone(submission.phone());
         form.setValidDrivingLicense(submission.validDrivingLicense() ? "true" : "false");
         form.setCarBrandIds(submission.carBrandIds());
+        form.setSubmissionId(Long.toString(submission.id()));
     }
 }

@@ -11,8 +11,10 @@ public class ContactForm {
     private String fullName;
     private String phone;
     private List<Long> carBrandIds = new ArrayList<>();
-    /** Form value {@code "true"} / {@code "false"}, or null when nothing selected. */
     private String validDrivingLicense;
+
+    /** Present when editing; blank or omitted for a new submission. */
+    private String submissionId;
 
     public String getFullName() {
         return fullName;
@@ -44,5 +46,20 @@ public class ContactForm {
 
     public void setValidDrivingLicense(String validDrivingLicense) {
         this.validDrivingLicense = validDrivingLicense;
+    }
+
+    public String getSubmissionId() {
+        return submissionId;
+    }
+
+    public void setSubmissionId(String submissionId) {
+        this.submissionId = submissionId;
+    }
+
+    public Long resolvedSubmissionId() {
+        if (submissionId == null || submissionId.isBlank()) {
+            return null;
+        }
+        return Long.parseLong(submissionId);
     }
 }
