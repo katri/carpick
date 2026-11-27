@@ -1,0 +1,10 @@
+/* CarPick tweaks on top of Bootstrap */
+.car-brand-select[multiple] {
+    min-height: 14rem;
+}
+
+@media (max-width: 575.98px) {
+    .car-brand-select[multiple] {
+        min-height: 9rem;
+    }
+}

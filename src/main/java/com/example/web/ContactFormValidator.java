@@ -15,7 +15,7 @@ public class ContactFormValidator {
         Map<String, String> errors = new LinkedHashMap<>();
 
         if (form.getFullName() == null || form.getFullName().isBlank()) {
-            errors.put("fullName", "Ees- ja perekonnanimi on kohustuslik.");
+            errors.put("fullName", "Ees- ja perekonnanimi on kohustuslikud.");
         }
         if (form.getPhone() == null || form.getPhone().isBlank()) {
             errors.put("phone", "Kontakttelefon on kohustuslik.");
@@ -26,7 +26,10 @@ public class ContactFormValidator {
         } else if (!validBrandIds.containsAll(brandIds)) {
             errors.put("carBrandIds", "Valitud automargid ei ole kehtivad.");
         }
-        if (form.getValidDrivingLicense() == null) {
+        String licence = form.getValidDrivingLicense();
+        if (licence == null || licence.isBlank()) {
+            errors.put("validDrivingLicense", "Palun märgistage Jah või Ei.");
+        } else if (!"true".equalsIgnoreCase(licence) && !"false".equalsIgnoreCase(licence)) {
             errors.put("validDrivingLicense", "Palun märgistage Jah või Ei.");
         }
         return errors;
@@ -35,7 +38,7 @@ public class ContactFormValidator {
     public void applyToForm(ContactForm form, ContactSubmission submission) {
         form.setFullName(submission.fullName());
         form.setPhone(submission.phone());
-        form.setValidDrivingLicense(submission.validDrivingLicense());
+        form.setValidDrivingLicense(submission.validDrivingLicense() ? "true" : "false");
         form.setCarBrandIds(submission.carBrandIds());
     }
 }

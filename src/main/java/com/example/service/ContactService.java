@@ -21,7 +21,7 @@ public class ContactService {
                 sessionId,
                 form.getFullName(),
                 form.getPhone(),
-                Boolean.TRUE.equals(form.getValidDrivingLicense()),
+                "true".equalsIgnoreCase(form.getValidDrivingLicense()),
                 form.getCarBrandIds()
         );
     }

@@ -33,7 +33,7 @@ class ContactFormValidatorTest {
     @Test
     void eiAnswerIsValidWithoutLicenceError() {
         ContactForm form = validForm();
-        form.setValidDrivingLicense(false);
+        form.setValidDrivingLicense("false");
         assertTrue(validator.validate(form, Set.of(15L)).isEmpty());
     }
 
@@ -54,7 +54,7 @@ class ContactFormValidatorTest {
         validator.applyToForm(form, saved);
         assertEquals("Mari Maasikas", form.getFullName());
         assertEquals(List.of(15L, 17L), form.getCarBrandIds());
-        assertTrue(form.getValidDrivingLicense());
+        assertEquals("true", form.getValidDrivingLicense());
     }
 
     @Test
@@ -64,7 +64,7 @@ class ContactFormValidatorTest {
                 1, "s", "Kati", "555", false,
                 Instant.now(), Instant.now(), List.of(1L));
         validator.applyToForm(form, saved);
-        assertEquals(Boolean.FALSE, form.getValidDrivingLicense());
+        assertEquals("false", form.getValidDrivingLicense());
     }
 
     private static ContactForm validForm() {
@@ -72,7 +72,7 @@ class ContactFormValidatorTest {
         form.setFullName("Test User");
         form.setPhone("+372 5123456");
         form.setCarBrandIds(List.of(15L));
-        form.setValidDrivingLicense(true);
+        form.setValidDrivingLicense("true");
         return form;
     }
 }

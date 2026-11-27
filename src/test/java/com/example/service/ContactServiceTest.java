@@ -37,7 +37,7 @@ class ContactServiceTest {
         form.setFullName(fullName);
         form.setPhone(phone);
         form.setCarBrandIds(brandIds);
-        form.setValidDrivingLicense(true);
+        form.setValidDrivingLicense("true");
         return form;
     }
 }

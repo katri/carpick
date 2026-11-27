@@ -4,167 +4,109 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CarPick</title>
-    <style>
-        body {
-            font-family: system-ui, sans-serif;
-            max-width: 42rem;
-            margin: 2rem auto;
-            padding: 0 1rem;
-            line-height: 1.5;
-        }
-        label { display: block; margin-top: 1rem; font-weight: 600; }
-        input[type="text"], input[type="tel"], select {
-            width: 100%;
-            max-width: 100%;
-            box-sizing: border-box;
-            margin-top: 0.25rem;
-            padding: 0.35rem;
-        }
-        select.car-brand-select[multiple] { min-height: 14rem; }
-        .select-hint {
-            font-size: 0.9rem;
-            color: #444;
-            margin-top: 0.25rem;
-            font-weight: normal;
-        }
-        .field-error { color: #b00020; font-size: 0.9rem; margin-top: 0.25rem; }
-        .banner { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
-        .banner.error { background: #fde8e8; border: 1px solid #b00020; }
-        .banner.ok { background: #e6f4ea; border: 1px solid #1e7e34; }
-        .checkbox-row {
-            border: none;
-            margin: 1rem 0 0;
-            padding: 0;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.35rem 1.25rem;
-        }
-        .checkbox-row legend.question {
-            font-weight: 600;
-            padding: 0;
-            margin: 0;
-        }
-        .checkbox-row label.option {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            font-weight: normal;
-            margin: 0;
-            min-height: 2.75rem;
-        }
-        .checkbox-row .field-error { flex-basis: 100%; margin-top: 0.25rem; }
-        .checkbox-row input[type="radio"] {
-            width: 1.125rem;
-            height: 1.125rem;
-            margin: 0;
-        }
-        button[type="submit"] {
-            margin-top: 1.5rem;
-            padding: 0.65rem 1.25rem;
-            min-height: 2.75rem;
-        }
-        @media (max-width: 480px) {
-            body { margin: 1rem auto; }
-            select.car-brand-select[multiple] {
-                min-height: 9rem;
-                font-size: 1rem;
-                padding: 0.5rem;
-            }
-            .checkbox-row {
-                flex-direction: row;
-                flex-wrap: wrap;
-            }
-            .checkbox-row legend.question {
-                flex-basis: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/carpick.css}">
 </head>
-<body>
-<h1>Vali soovitud automark või -margid</h1>
-<p>Palun sisestage enda kontaktandmed ning automargid, millest olete huvitatud.</p>
-
-<div th:if="${errorSummary}" class="banner error" role="alert" th:text="${errorSummary}"></div>
-<div th:if="${successMessage}" class="banner ok" role="status" th:text="${successMessage}"></div>
-
-<form method="post" th:action="@{/save}" th:object="${form}">
-    <div>
-        <label for="fullName">Ees- ja perekonnanimi</label>
-        <input type="text" id="fullName" th:field="*{fullName}" autocomplete="name" required
-               th:aria-invalid="${errors != null and errors.containsKey('fullName') ? 'true' : 'false'}"
-               aria-describedby="fullName-error">
-        <p id="fullName-error"
-           th:if="${errors != null and errors.containsKey('fullName')}"
-           class="field-error"
-           role="alert"
-           th:text="${errors.fullName}"></p>
-    </div>
-
-    <div>
-        <label for="phone">Kontakttelefon</label>
-        <input type="tel" id="phone" th:field="*{phone}" autocomplete="tel" required
-               th:aria-invalid="${errors != null and errors.containsKey('phone') ? 'true' : 'false'}"
-               aria-describedby="phone-error">
-        <p id="phone-error"
-           th:if="${errors != null and errors.containsKey('phone')}"
-           class="field-error"
-           role="alert"
-           th:text="${errors.phone}"></p>
-    </div>
-
-    <div>
-        <label for="carBrandIds">Automargid</label>
-        <p class="select-hint" id="carBrandIds-hint">
-            Mitme automargi valimiseks kasuta mobiilis pikka vajutust või lauaarvutis Ctrl-klahvi.
+<body class="bg-body-tertiary">
+<div class="container py-4 py-lg-5" style="max-width: 42rem;">
+    <header class="mb-4">
+        <h1 class="h3 fw-semibold">Vali soovitud automark või -margid</h1>
+        <p class="text-secondary mb-0">
+            Palun sisestage enda kontaktandmed ning automargid, millest olete huvitatud.
         </p>
-        <select id="carBrandIds" class="car-brand-select" multiple required
-                th:field="*{carBrandIds}"
-                aria-describedby="carBrandIds-hint carBrandIds-error"
-                th:aria-invalid="${errors != null and errors.containsKey('carBrandIds') ? 'true' : 'false'}">
-            <option th:each="brand : ${carBrands}"
-                    th:value="${brand.id}"
-                    th:text="${brand.displayLabel}">
-            </option>
-        </select>
-        <p id="carBrandIds-error"
-           th:if="${errors != null and errors.containsKey('carBrandIds')}"
-           class="field-error"
-           role="alert"
-           th:text="${errors.carBrandIds}"></p>
-    </div>
+    </header>
 
-    <fieldset class="checkbox-row"
-              th:attr="aria-describedby=${errors != null and errors.containsKey('validDrivingLicense')} ? 'validDrivingLicense-error' : null">
-        <legend class="question">Kas Teil on kehtiv juhiluba?</legend>
+    <div th:if="${errorSummary}" class="alert alert-danger" role="alert" th:text="${errorSummary}"></div>
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
 
-        <label class="option">
-            <input type="radio"
-                   th:field="*{validDrivingLicense}"
-                   th:value="true"
-                   required
-                   th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
-            Jah
-        </label>
+    <form method="post" th:action="@{/save}" th:object="${form}" class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <label for="fullName" class="form-label">Ees- ja perekonnanimi</label>
+                <input type="text" name="fullName" id="fullName" class="form-control"
+                       th:value="*{fullName}"
+                       th:classappend="${errors != null and errors.containsKey('fullName')} ? 'is-invalid' : ''"
+                       autocomplete="name"
+                       th:aria-invalid="${errors != null and errors.containsKey('fullName') ? 'true' : 'false'}"
+                       aria-describedby="fullName-error">
+                <div id="fullName-error"
+                     th:if="${errors != null and errors.containsKey('fullName')}"
+                     class="invalid-feedback d-block"
+                     role="alert"
+                     th:text="${errors['fullName']}"></div>
+            </div>
 
-        <label class="option">
-            <input type="radio"
-                   th:field="*{validDrivingLicense}"
-                   th:value="false"
-                   required
-                   th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
-            Ei
-        </label>
+            <div class="mb-3">
+                <label for="phone" class="form-label">Kontakttelefon</label>
+                <input type="tel" name="phone" id="phone" class="form-control"
+                       th:value="*{phone}"
+                       th:classappend="${errors != null and errors.containsKey('phone')} ? 'is-invalid' : ''"
+                       autocomplete="tel"
+                       th:aria-invalid="${errors != null and errors.containsKey('phone') ? 'true' : 'false'}"
+                       aria-describedby="phone-error">
+                <div id="phone-error"
+                     th:if="${errors != null and errors.containsKey('phone')}"
+                     class="invalid-feedback d-block"
+                     role="alert"
+                     th:text="${errors['phone']}"></div>
+            </div>
 
-        <p id="validDrivingLicense-error"
-           th:if="${errors != null and errors.containsKey('validDrivingLicense')}"
-           class="field-error"
-           role="alert"
-           th:text="${errors.validDrivingLicense}">
-        </p>
-    </fieldset>
+            <div class="mb-3">
+                <label for="carBrandIds" class="form-label">Automargid</label>
+                <div class="form-text" id="carBrandIds-hint">
+                    Mitme automargi valimiseks kasuta mobiilis pikka vajutust või lauaarvutis Ctrl-klahvi.
+                </div>
+                <select name="carBrandIds" id="carBrandIds" class="form-select car-brand-select" multiple
+                        th:classappend="${errors != null and errors.containsKey('carBrandIds')} ? 'is-invalid' : ''"
+                        aria-describedby="carBrandIds-hint carBrandIds-error"
+                        th:aria-invalid="${errors != null and errors.containsKey('carBrandIds') ? 'true' : 'false'}">
+                    <option th:each="brand : ${carBrands}"
+                            th:value="${brand.id}"
+                            th:text="${brand.displayLabel}"
+                            th:selected="${form.carBrandIds != null and form.carBrandIds.contains(brand.id)}">
+                    </option>
+                </select>
+                <div id="carBrandIds-error"
+                     th:if="${errors != null and errors.containsKey('carBrandIds')}"
+                     class="invalid-feedback d-block"
+                     role="alert"
+                     th:text="${errors['carBrandIds']}"></div>
+            </div>
 
-    <button type="submit">Salvesta</button>
-</form>
+            <fieldset class="mb-4"
+                      th:attr="aria-describedby=${errors != null and errors.containsKey('validDrivingLicense')} ? 'validDrivingLicense-error' : null">
+                <legend class="form-label col-form-label pt-0 float-none w-auto">Kas Teil on kehtiv juhiluba?</legend>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="validDrivingLicense" id="license-yes"
+                               value="true"
+                               th:checked="${form.validDrivingLicense == 'true'}"
+                               th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
+                        <label class="form-check-label" for="license-yes">Jah</label>
+                    </div>
+
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="validDrivingLicense" id="license-no"
+                               value="false"
+                               th:checked="${form.validDrivingLicense == 'false'}"
+                               th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
+                        <label class="form-check-label" for="license-no">Ei</label>
+                    </div>
+                </div>
+
+                <div id="validDrivingLicense-error"
+                     th:if="${errors != null and errors.containsKey('validDrivingLicense')}"
+                     class="invalid-feedback d-block"
+                     role="alert"
+                     th:text="${errors['validDrivingLicense']}">
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary w-100 w-sm-auto">Salvesta</button>
+        </div>
+    </form>
+</div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

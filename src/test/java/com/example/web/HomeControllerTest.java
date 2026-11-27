@@ -30,6 +30,9 @@ class HomeControllerTest {
         HttpResponse<String> response = client.toBlocking().exchange(HttpRequest.GET("/"), String.class);
         assertEquals(200, response.status().getCode());
         assertTrue(response.body().contains("Automargid"));
+        assertTrue(response.body().contains("name=\"fullName\""));
+        assertTrue(response.body().contains("name=\"validDrivingLicense\""));
+        assertTrue(response.body().contains("/webjars/bootstrap/5.3.3/css/bootstrap.min.css"));
         assertTrue(response.getCookies().contains(SessionCookies.NAME));
     }
 
@@ -48,7 +51,33 @@ class HomeControllerTest {
 
         HttpRequest<?> reload = HttpRequest.GET("/").cookie(session);
         HttpResponse<String> again = client.toBlocking().exchange(reload, String.class);
-        assertTrue(again.body().contains("Karl Test"));
+        assertFalse(again.body().contains("Karl Test"));
+        assertEquals(
+                "Karl Test",
+                contactService.findBySession(session.getValue()).orElseThrow().fullName()
+        );
+    }
+
+    @Test
+    void postWithPartialFieldsKeepsEnteredValuesAndShowsRemainingErrors() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        String body = "fullName=Karl+Test&phone=5551234&carBrandIds=15";
+        HttpResponse<String> response = client.toBlocking().exchange(
+                HttpRequest.POST("/save", body)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertEquals(200, response.status().getCode());
+        String html = response.body();
+        assertTrue(html.contains("Karl Test"));
+        assertTrue(html.contains("5551234"));
+        assertTrue(html.contains("Palun märgistage Jah või Ei."));
     }
 
     @Test
@@ -89,6 +118,7 @@ class HomeControllerTest {
 
         assertEquals(200, saveResponse.status().getCode());
         assertTrue(saveResponse.body().contains("salvestatud"));
+        assertFalse(saveResponse.body().contains("Peeter Ei"));
 
         var saved = contactService.findBySession(session.getValue()).orElseThrow();
         assertEquals("Peeter Ei", saved.fullName());
@@ -98,6 +128,6 @@ class HomeControllerTest {
                 HttpRequest.GET("/").cookie(session),
                 String.class
         );
-        assertTrue(reload.body().contains("Peeter Ei"));
+        assertFalse(reload.body().contains("Peeter Ei"));
     }
 }

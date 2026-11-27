@@ -11,7 +11,8 @@ public class ContactForm {
     private String fullName;
     private String phone;
     private List<Long> carBrandIds = new ArrayList<>();
-    private Boolean validDrivingLicense;
+    /** Form value {@code "true"} / {@code "false"}, or null when nothing selected. */
+    private String validDrivingLicense;
 
     public String getFullName() {
         return fullName;
@@ -37,11 +38,11 @@ public class ContactForm {
         this.carBrandIds = carBrandIds != null ? carBrandIds : new ArrayList<>();
     }
 
-    public Boolean getValidDrivingLicense() {
+    public String getValidDrivingLicense() {
         return validDrivingLicense;
     }
 
-    public void setValidDrivingLicense(Boolean validDrivingLicense) {
+    public void setValidDrivingLicense(String validDrivingLicense) {
         this.validDrivingLicense = validDrivingLicense;
     }
 }

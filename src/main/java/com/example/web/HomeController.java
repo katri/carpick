@@ -43,7 +43,6 @@ public class HomeController {
     ) {
         String sessionId = SessionCookies.resolveOrCreate(sessionCookie);
         ContactForm form = new ContactForm();
-        contactService.findBySession(sessionId).ifPresent(submission -> contactFormValidator.applyToForm(form, submission));
         List<CarBrand> carBrands = carBrandService.listNestedBrands();
         return HttpResponse.ok(buildPageModel(form, carBrands))
                 .cookie(SessionCookies.sessionCookie(sessionId));
@@ -67,7 +66,7 @@ public class HomeController {
         }
 
         contactService.save(sessionId, form);
-        Map<String, Object> model = buildPageModel(form, carBrands);
+        Map<String, Object> model = buildPageModel(new ContactForm(), carBrands);
         model.put("successMessage", "Andmed on salvestatud.");
         return HttpResponse.ok(model).cookie(SessionCookies.sessionCookie(sessionId));
     }

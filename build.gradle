@@ -28,6 +28,7 @@ dependencies {
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.flywaydb:flyway-core")
+    runtimeOnly("org.webjars:bootstrap:5.3.3")
     testImplementation("io.micronaut:micronaut-http-client")
     testImplementation("io.micronaut.test:micronaut-test-junit5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -40,6 +41,10 @@ application {
 java {
     sourceCompatibility = JavaVersion.toVersion("17")
     targetCompatibility = JavaVersion.toVersion("17")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
 }
 
 graalvmNative.toolchainDetection = false
@@ -104,4 +109,24 @@ tasks.named("jacocoTestCoverageVerification") {
 
 tasks.named("check") {
     dependsOn(tasks.named("jacocoTestCoverageVerification"))
+}
+
+tasks.register("h2WebConsole", JavaExec) {
+    group = "application"
+    description = "H2 web UI at http://localhost:8082 (stop the app first if DB connect fails)."
+    classpath = configurations.runtimeClasspath
+    mainClass = "org.h2.tools.Server"
+    args("-web", "-webPort", "8082")
+    doFirst {
+        def dbFile = layout.projectDirectory.file("data/carpick").asFile.absolutePath.replace('\\', '/')
+        logger.lifecycle("")
+        logger.lifecycle("Open http://localhost:8082 and use this JDBC URL (not ~/test):")
+        logger.lifecycle(
+                "jdbc:h2:file:${dbFile};AUTO_SERVER=TRUE;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
+        )
+        logger.lifecycle("User: sa   Password: (empty)")
+        logger.lifecycle("If connect fails with 'already in use': stop CarPick (gradlew run / Run in IDEA), or keep AUTO_SERVER=TRUE in the URL.")
+        logger.lifecycle("If the file is missing, run the app once and submit the form, then retry.")
+        logger.lifecycle("")
+    }
 }
