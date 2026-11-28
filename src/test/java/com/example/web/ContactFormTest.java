@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ContactFormTest {
@@ -16,6 +17,21 @@ class ContactFormTest {
         form.setCarBrandIds(null);
 
         assertTrue(form.getCarBrandIds().isEmpty());
+    }
+
+    @Test
+    void resolvedSubmissionIdEmptyWhenBlankOrMissing() {
+        ContactForm form = new ContactForm();
+        assertNull(form.resolvedSubmissionId());
+        form.setSubmissionId("  ");
+        assertNull(form.resolvedSubmissionId());
+    }
+
+    @Test
+    void resolvedSubmissionIdParsesNumericValue() {
+        ContactForm form = new ContactForm();
+        form.setSubmissionId("42");
+        assertEquals(42L, form.resolvedSubmissionId());
     }
 
     @Test

@@ -5,32 +5,39 @@ import jakarta.inject.Singleton;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 @Singleton
 public class ContactFormValidator {
 
-    public Map<String, String> validate(ContactForm form, Set<Long> validBrandIds) {
+    private final UiMessages uiMessages;
+
+    public ContactFormValidator(UiMessages uiMessages) {
+        this.uiMessages = uiMessages;
+    }
+
+    public Map<String, String> validate(ContactForm form, Set<Long> validBrandIds, Locale locale) {
         Map<String, String> errors = new LinkedHashMap<>();
 
         if (form.getFullName() == null || form.getFullName().isBlank()) {
-            errors.put("fullName", "Ees- ja perekonnanimi on kohustuslikud.");
+            errors.put("fullName", uiMessages.get("validation.fullName.required", locale));
         }
         if (form.getPhone() == null || form.getPhone().isBlank()) {
-            errors.put("phone", "Kontakttelefon on kohustuslik.");
+            errors.put("phone", uiMessages.get("validation.phone.required", locale));
         }
         List<Long> brandIds = form.getCarBrandIds();
         if (brandIds == null || brandIds.isEmpty()) {
-            errors.put("carBrandIds", "Valige vähemalt üks automark.");
+            errors.put("carBrandIds", uiMessages.get("validation.carBrandIds.required", locale));
         } else if (!validBrandIds.containsAll(brandIds)) {
-            errors.put("carBrandIds", "Valitud automargid ei ole kehtivad.");
+            errors.put("carBrandIds", uiMessages.get("validation.carBrandIds.invalid", locale));
         }
         String licence = form.getValidDrivingLicense();
         if (licence == null || licence.isBlank()) {
-            errors.put("validDrivingLicense", "Palun märgistage Jah või Ei.");
+            errors.put("validDrivingLicense", uiMessages.get("validation.drivingLicense.required", locale));
         } else if (!"true".equalsIgnoreCase(licence) && !"false".equalsIgnoreCase(licence)) {
-            errors.put("validDrivingLicense", "Palun märgistage Jah või Ei.");
+            errors.put("validDrivingLicense", uiMessages.get("validation.drivingLicense.required", locale));
         }
         return errors;
     }

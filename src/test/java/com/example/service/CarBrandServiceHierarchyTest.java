@@ -5,11 +5,14 @@ import com.example.repo.CarBrandRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CarBrandServiceHierarchyTest {
+
+    private static final Locale ET = Locale.forLanguageTag("et");
 
     @Test
     void nestedHierarchySetsDepthInFlatList() {
@@ -19,7 +22,7 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(3, 2L, "bmw.315", "315", 0)
         );
 
-        List<CarBrand> ordered = service.listNestedBrands();
+        List<CarBrand> ordered = service.listNestedBrands(ET);
 
         assertEquals(List.of(0, 1, 2), ordered.stream().map(CarBrand::depth).toList());
         assertEquals(List.of("BMW", "3 seeria", "315"), ordered.stream().map(CarBrand::name).toList());
@@ -33,7 +36,7 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(3, null, "a", "A", 0)
         );
 
-        List<Long> rootIds = service.listNestedBrands().stream()
+        List<Long> rootIds = service.listNestedBrands(ET).stream()
                 .filter(CarBrand::isRoot)
                 .map(CarBrand::id)
                 .toList();
@@ -49,7 +52,7 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(3, 1L, "child-a", "Müü", 0)
         );
 
-        List<CarBrand> children = service.listNestedBrands().stream()
+        List<CarBrand> children = service.listNestedBrands(ET).stream()
                 .filter(brand -> !brand.isRoot())
                 .toList();
 
@@ -63,7 +66,10 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(2, 99L, "lost", "Lost", 0)
         );
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, service::listNestedBrands);
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> service.listNestedBrands(ET)
+        );
         assertEquals("Orphan car brand id=2 (missing parent 99)", error.getMessage());
     }
 
@@ -74,7 +80,10 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(2, 1L, "b", "B", 0)
         );
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, service::listNestedBrands);
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> service.listNestedBrands(ET)
+        );
         assertEquals("Car brand hierarchy incomplete: included 0 of 2 brands (possible cycle)", error.getMessage());
     }
 
@@ -86,7 +95,10 @@ class CarBrandServiceHierarchyTest {
                 new CarBrand(20, 30L, "b-dup", "B", 0)
         );
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, service::listNestedBrands);
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> service.listNestedBrands(ET)
+        );
         assertEquals("Duplicate car brand ID: 20", error.getMessage());
     }
 
@@ -99,12 +111,12 @@ class CarBrandServiceHierarchyTest {
         private final List<CarBrand> brands;
 
         StubCarBrandRepository(List<CarBrand> brands) {
-            super(null, "et", "en");
+            super(null, "en");
             this.brands = brands;
         }
 
         @Override
-        public List<CarBrand> findAllForLocale() {
+        public List<CarBrand> findAllForLocale(String catalogLocale) {
             return brands;
         }
     }

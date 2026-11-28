@@ -1,19 +1,47 @@
 <!DOCTYPE html>
-<html lang="et" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${currentLang == 'en' ? 'en' : 'et'}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CarPick</title>
+    <title th:text="#{app.title}">CarPick</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/carpick.css}">
 </head>
 <body class="bg-body-tertiary">
 <div class="container py-4 py-lg-5" style="max-width: 42rem;">
+    <div class="d-flex justify-content-end mb-3" role="navigation" th:attr="aria-label=#{lang.label}">
+        <div class="dropdown lang-dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle fw-bold"
+                    type="button"
+                    id="langDropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    th:attr="aria-label=#{lang.label}">
+                <span th:unless="${currentLang == 'en'}" th:text="#{lang.et}">Eesti</span>
+                <span th:if="${currentLang == 'en'}" th:text="#{lang.en}">English</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="langDropdown">
+                <li>
+                    <a class="dropdown-item"
+                       th:href="@{/locale(lang='et', redirect='/')}"
+                       th:classappend="${currentLang != 'en'} ? ' fw-bold active' : ''"
+                       th:attr="aria-current=${currentLang != 'en'} ? 'true' : null"
+                       th:text="#{lang.et}">Eesti</a>
+                </li>
+                <li>
+                    <a class="dropdown-item"
+                       th:href="@{/locale(lang='en', redirect='/')}"
+                       th:classappend="${currentLang == 'en'} ? ' fw-bold active' : ''"
+                       th:attr="aria-current=${currentLang == 'en'} ? 'true' : null"
+                       th:text="#{lang.en}">English</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
     <header class="mb-4">
-        <h1 class="h3 fw-semibold">Vali soovitud automark või -margid</h1>
-        <p class="text-secondary mb-0">
-            Palun sisestage enda kontaktandmed ning automargid, millest olete huvitatud.
-        </p>
+        <h1 class="h3 fw-semibold" th:text="#{home.heading}">Heading</h1>
+        <p class="text-secondary mb-0" th:text="#{home.intro}">Intro</p>
     </header>
 
     <div th:if="${errorSummary}" class="alert alert-danger" role="alert" th:text="${errorSummary}"></div>
@@ -32,7 +60,7 @@
             <input th:if="${form.submissionId != null and !#strings.isEmpty(form.submissionId)}"
                    type="hidden" name="submissionId" th:value="${form.submissionId}">
             <div class="mb-3">
-                <label for="fullName" class="form-label">Ees- ja perekonnanimi</label>
+                <label for="fullName" class="form-label" th:text="#{form.fullName}">Name</label>
                 <input type="text" name="fullName" id="fullName" class="form-control"
                        th:value="*{fullName}"
                        th:classappend="${errors != null and errors.containsKey('fullName')} ? 'is-invalid' : ''"
@@ -47,7 +75,7 @@
             </div>
 
             <div class="mb-3">
-                <label for="phone" class="form-label">Kontakttelefon</label>
+                <label for="phone" class="form-label" th:text="#{form.phone}">Phone</label>
                 <input type="tel" name="phone" id="phone" class="form-control"
                        th:value="*{phone}"
                        th:classappend="${errors != null and errors.containsKey('phone')} ? 'is-invalid' : ''"
@@ -62,10 +90,8 @@
             </div>
 
             <div class="mb-3">
-                <label for="carBrandIds" class="form-label">Automargid</label>
-                <div class="form-text" id="carBrandIds-hint">
-                    Mitme automargi valimiseks kasuta mobiilis pikka vajutust või lauaarvutis Ctrl-klahvi.
-                </div>
+                <label for="carBrandIds" class="form-label" th:text="#{form.carBrands}">Brands</label>
+                <div class="form-text" id="carBrandIds-hint" th:text="#{form.carBrands.hint}">Hint</div>
                 <select name="carBrandIds" id="carBrandIds" class="form-select car-brand-select" multiple
                         th:classappend="${errors != null and errors.containsKey('carBrandIds')} ? 'is-invalid' : ''"
                         aria-describedby="carBrandIds-hint carBrandIds-error"
@@ -85,7 +111,7 @@
 
             <fieldset class="mb-4"
                       th:attr="aria-describedby=${errors != null and errors.containsKey('validDrivingLicense')} ? 'validDrivingLicense-error' : null">
-                <legend class="form-label col-form-label pt-0 float-none w-auto">Kas Teil on kehtiv juhiluba?</legend>
+                <legend class="form-label col-form-label pt-0 float-none w-auto" th:text="#{form.drivingLicense}">Licence</legend>
 
                 <div class="d-flex flex-wrap gap-3">
                     <div class="form-check form-check-inline">
@@ -93,7 +119,7 @@
                                value="true"
                                th:checked="${form.validDrivingLicense == 'true'}"
                                th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
-                        <label class="form-check-label" for="license-yes">Jah</label>
+                        <label class="form-check-label" for="license-yes" th:text="#{form.yes}">Yes</label>
                     </div>
 
                     <div class="form-check form-check-inline">
@@ -101,7 +127,7 @@
                                value="false"
                                th:checked="${form.validDrivingLicense == 'false'}"
                                th:aria-invalid="${errors != null and errors.containsKey('validDrivingLicense') ? 'true' : 'false'}">
-                        <label class="form-check-label" for="license-no">Ei</label>
+                        <label class="form-check-label" for="license-no" th:text="#{form.no}">No</label>
                     </div>
                 </div>
 
@@ -114,17 +140,19 @@
             </fieldset>
 
             <div class="d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-primary">Salvesta</button>
+                <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
                 <button id="edit-latest-btn" type="submit" class="btn btn-outline-secondary"
                         th:classappend="${editMode} ? ' d-none' : ''"
                         th:disabled="${!editMode and formHasContent}"
-                        th:formaction="@{/edit-latest}">Muuda viimati sisestatud andmeid</button>
+                        th:formaction="@{/edit-latest}"
+                        th:text="#{form.editLatest}">Edit</button>
                 <a id="cancel-btn" class="btn btn-outline-secondary" role="button"
                    th:href="${cancelDisabled} ? null : @{/}"
                    th:classappend="${cancelDisabled} ? ' disabled' : ''"
                    th:aria-disabled="${cancelDisabled}"
                    th:tabindex="${cancelDisabled} ? -1 : 0"
-                   th:data-home-url="@{/}">Tühista</a>
+                   th:data-home-url="@{/}"
+                   th:text="#{form.cancel}">Cancel</a>
             </div>
         </div>
     </form>

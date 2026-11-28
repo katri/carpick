@@ -33,20 +33,17 @@ public class CarBrandRepository {
     private static final String SELECT_ALL_BRAND_IDS = "SELECT id FROM car_brand ORDER BY id";
 
     private final DataSource dataSource;
-    private final String catalogLocale;
     private final String fallbackLocale;
 
     public CarBrandRepository(
             DataSource dataSource,
-            @Value("${carpick.catalog.locale:et}") String catalogLocale,
             @Value("${carpick.catalog.fallback-locale:en}") String fallbackLocale
     ) {
         this.dataSource = dataSource;
-        this.catalogLocale = catalogLocale;
         this.fallbackLocale = fallbackLocale;
     }
 
-    public List<CarBrand> findAllForLocale() {
+    public List<CarBrand> findAllForLocale(String catalogLocale) {
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(SELECT_BRANDS_FOR_CATALOG)) {
             statement.setString(1, catalogLocale);

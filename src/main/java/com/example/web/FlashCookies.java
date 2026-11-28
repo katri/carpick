@@ -5,8 +5,8 @@ import io.micronaut.http.cookie.Cookie;
 import io.micronaut.http.cookie.SameSite;
 import jakarta.inject.Singleton;
 
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Singleton
 final class FlashCookies {
@@ -14,9 +14,7 @@ final class FlashCookies {
     static final String NAME = "CARPICK_FLASH";
     static final String CODE_SAVE_SUCCESS = "SAVE_SUCCESS";
 
-    private static final Map<String, String> KNOWN_CODES = Map.of(
-            CODE_SAVE_SUCCESS, "Andmed on salvestatud."
-    );
+    private static final Set<String> KNOWN_CODES = Set.of(CODE_SAVE_SUCCESS);
 
     private final boolean secure;
 
@@ -29,7 +27,7 @@ final class FlashCookies {
     }
 
     Cookie flashCode(String code) {
-        if (!KNOWN_CODES.containsKey(code)) {
+        if (!KNOWN_CODES.contains(code)) {
             throw new IllegalArgumentException("Unknown flash code: " + code);
         }
         return cookieWithAttributes(code, 60);
@@ -39,10 +37,15 @@ final class FlashCookies {
         return cookieWithAttributes("", 0);
     }
 
-    Optional<String> resolveSuccessMessage(Optional<String> flashCookie) {
-        return flashCookie
-                .filter(KNOWN_CODES::containsKey)
-                .map(KNOWN_CODES::get);
+    Optional<String> resolveFlashCode(Optional<String> flashCookie) {
+        return flashCookie.filter(KNOWN_CODES::contains);
+    }
+
+    String flashMessageKey(String code) {
+        if (CODE_SAVE_SUCCESS.equals(code)) {
+            return "flash.saveSuccess";
+        }
+        throw new IllegalArgumentException("Unknown flash code: " + code);
     }
 
     private Cookie cookieWithAttributes(String value, int maxAge) {

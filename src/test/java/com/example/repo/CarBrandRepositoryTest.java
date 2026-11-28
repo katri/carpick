@@ -13,9 +13,12 @@ class CarBrandRepositoryTest {
     @Test
     void findAllForLocaleWrapsSqlException() {
         SQLException cause = new SQLException("read failed");
-        var repo = new CarBrandRepository(JdbcTestSupport.dataSourceRejectingConnections(cause), "et", "en");
+        var repo = new CarBrandRepository(JdbcTestSupport.dataSourceRejectingConnections(cause), "en");
 
-        RepositoryException error = assertThrows(RepositoryException.class, repo::findAllForLocale);
+        RepositoryException error = assertThrows(
+                RepositoryException.class,
+                () -> repo.findAllForLocale("et")
+        );
 
         assertEquals("Failed to load car brands for locale et (fallback en)", error.getMessage());
         assertSame(cause, error.getCause());
@@ -24,7 +27,7 @@ class CarBrandRepositoryTest {
     @Test
     void findAllIdsWrapsSqlException() {
         SQLException cause = new SQLException("ids failed");
-        var repo = new CarBrandRepository(JdbcTestSupport.dataSourceRejectingConnections(cause), "et", "en");
+        var repo = new CarBrandRepository(JdbcTestSupport.dataSourceRejectingConnections(cause), "en");
 
         RepositoryException error = assertThrows(RepositoryException.class, repo::findAllIds);
 

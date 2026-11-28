@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,8 +24,17 @@ class CarBrandServiceTest {
     }
 
     @Test
+    void loadsEnglishCatalogLabels() {
+        List<String> roots = carBrandService.listNestedBrands(Locale.forLanguageTag("en")).stream()
+                .filter(CarBrand::isRoot)
+                .map(CarBrand::name)
+                .toList();
+        assertEquals(List.of("Audi", "BMW", "Citroën", "Mercedes-Benz", "Other"), roots);
+    }
+
+    @Test
     void ordersRootsAlphabetically() {
-        List<String> roots = carBrandService.listNestedBrands().stream()
+        List<String> roots = carBrandService.listNestedBrands(Locale.forLanguageTag("et")).stream()
                 .filter(CarBrand::isRoot)
                 .map(CarBrand::name)
                 .collect(Collectors.toList());
@@ -33,7 +43,7 @@ class CarBrandServiceTest {
 
     @Test
     void childrenAppearDirectlyUnderParent() {
-        List<CarBrand> ordered = carBrandService.listNestedBrands();
+        List<CarBrand> ordered = carBrandService.listNestedBrands(Locale.forLanguageTag("et"));
         int bmwIndex = indexOfName(ordered, "BMW");
         int threeSeriesIndex = indexOfName(ordered, "3 seeria");
         int model315Index = indexOfName(ordered, "315");

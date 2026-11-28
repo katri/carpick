@@ -1,10 +1,13 @@
 package com.example.web;
 
 import com.example.domain.ContactSubmission;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -12,20 +15,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@MicronautTest
 class ContactFormValidatorTest {
 
-    private final ContactFormValidator validator = new ContactFormValidator();
+    private static final Locale ET = Locale.forLanguageTag("et");
+
+    @Inject
+    ContactFormValidator validator;
 
     @Test
     void validFormHasNoErrors() {
         ContactForm form = validForm();
-        assertTrue(validator.validate(form, Set.of(15L, 36L)).isEmpty());
+        assertTrue(validator.validate(form, Set.of(15L, 36L), ET).isEmpty());
     }
 
     @Test
     void missingFieldsProduceErrors() {
         ContactForm form = new ContactForm();
-        Map<String, String> errors = validator.validate(form, Set.of(1L));
+        Map<String, String> errors = validator.validate(form, Set.of(1L), ET);
         assertFalse(errors.isEmpty());
         assertEquals(4, errors.size());
     }
@@ -34,14 +41,22 @@ class ContactFormValidatorTest {
     void eiAnswerIsValidWithoutLicenceError() {
         ContactForm form = validForm();
         form.setValidDrivingLicense("false");
-        assertTrue(validator.validate(form, Set.of(15L)).isEmpty());
+        assertTrue(validator.validate(form, Set.of(15L), ET).isEmpty());
+    }
+
+    @Test
+    void nonBooleanDrivingLicenseAnswerFails() {
+        ContactForm form = validForm();
+        form.setValidDrivingLicense("maybe");
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("validDrivingLicense"));
     }
 
     @Test
     void invalidCarBrandIdFails() {
         ContactForm form = validForm();
         form.setCarBrandIds(List.of(999L));
-        Map<String, String> errors = validator.validate(form, Set.of(15L));
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
         assertTrue(errors.containsKey("carBrandIds"));
     }
 

@@ -1,3 +1,12 @@
+.lang-dropdown .dropdown-menu {
+    min-width: 8.5rem;
+}
+
+.lang-dropdown .dropdown-item.active {
+    background-color: transparent;
+    color: inherit;
+}
+
 .car-brand-select[multiple] {
     min-height: 14rem;
 }

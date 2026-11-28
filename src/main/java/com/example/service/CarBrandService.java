@@ -23,8 +23,9 @@ public class CarBrandService {
         this.carBrandRepository = carBrandRepository;
     }
 
-    public List<CarBrand> listNestedBrands() {
-        List<CarBrand> all = carBrandRepository.findAllForLocale();
+    public List<CarBrand> listNestedBrands(Locale displayLocale) {
+        String catalogLocale = catalogLocaleTag(displayLocale);
+        List<CarBrand> all = carBrandRepository.findAllForLocale(catalogLocale);
         Set<Long> knownIds = new HashSet<>();
         for (CarBrand node : all) {
             if (!knownIds.add(node.id())) {
@@ -53,9 +54,9 @@ public class CarBrandService {
             }
         }
 
-        Collator estonian = Collator.getInstance(Locale.forLanguageTag("et-EE"));
+        Collator collator = Collator.getInstance(displayLocale);
         Comparator<CarBrand> byNameThenCode = Comparator
-                .comparing(CarBrand::name, estonian)
+                .comparing(CarBrand::name, collator)
                 .thenComparing(CarBrand::code);
         roots.sort(byNameThenCode);
         for (List<CarBrand> children : childrenByParent.values()) {
@@ -79,6 +80,14 @@ public class CarBrandService {
 
     public Set<Long> knownIds() {
         return carBrandRepository.findAllIds();
+    }
+
+    private static String catalogLocaleTag(Locale displayLocale) {
+        String lang = displayLocale.getLanguage();
+        if ("en".equalsIgnoreCase(lang)) {
+            return "en";
+        }
+        return "et";
     }
 
     private void appendDepthFirst(

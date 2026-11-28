@@ -2,6 +2,7 @@ package com.example.web;
 
 import com.example.domain.ContactSubmission;
 import com.example.service.ContactService;
+import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.MediaType;
@@ -28,6 +29,116 @@ class HomeControllerTest {
     ContactService contactService;
 
     @Test
+    void getHomeInEnglishWhenLanguageCookieSet() {
+        HttpResponse<String> response = client.toBlocking().exchange(
+                HttpRequest.GET("/").cookie(Cookie.of(LocaleCookies.NAME, "en")),
+                String.class
+        );
+        assertEquals(200, response.status().getCode());
+        assertTrue(response.body().contains("Car brands"));
+        assertTrue(response.body().contains("First and last name"));
+        assertTrue(response.body().contains("3 series"));
+    }
+
+    @Test
+    void estonianCookieWinsOverAcceptLanguageHeader() {
+        HttpResponse<String> response = client.toBlocking().exchange(
+                HttpRequest.GET("/")
+                        .cookie(Cookie.of(LocaleCookies.NAME, "et"))
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"),
+                String.class
+        );
+        assertEquals(200, response.status().getCode());
+        assertTrue(response.body().contains("Automargid"));
+        assertTrue(response.body().contains("Vali soovitud automark"));
+        assertFalse(response.body().contains("First and last name"));
+    }
+
+    @Test
+    void localeSwitchFromEnglishBackToEstonian() {
+        HttpResponse<String> switchToEn = client.toBlocking().exchange(
+                HttpRequest.GET("/locale?lang=en&redirect=/"),
+                String.class
+        );
+        assertTrue(switchToEn.status().getCode() == 302 || switchToEn.status().getCode() == 303);
+        Cookie lang = switchToEn.getCookies().get(LocaleCookies.NAME);
+
+        HttpResponse<String> englishHome = client.toBlocking().exchange(
+                HttpRequest.GET("/").cookie(lang),
+                String.class
+        );
+        assertTrue(englishHome.body().contains("Car brands"));
+
+        HttpResponse<String> switchToEt = client.toBlocking().exchange(
+                HttpRequest.GET("/locale?lang=et&redirect=/").cookie(lang),
+                String.class
+        );
+        Cookie estonian = switchToEt.getCookies().get(LocaleCookies.NAME);
+
+        HttpResponse<String> estonianHome = client.toBlocking().exchange(
+                HttpRequest.GET("/")
+                        .cookie(estonian)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"),
+                String.class
+        );
+        assertTrue(estonianHome.body().contains("Automargid"));
+        assertTrue(estonianHome.body().contains("3 seeria"));
+    }
+
+    @Test
+    void editLatestWithoutPriorSubmissionShowsError() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        HttpResponse<String> editResponse = client.toBlocking().exchange(
+                HttpRequest.POST("/edit-latest", "")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertEquals(200, editResponse.status().getCode());
+        assertTrue(editResponse.body().contains("Viimaseid andmeid ei leitud"));
+    }
+
+    @Test
+    void saveWithStaleSubmissionIdShowsUpdateError() {
+        Cookie sessionA = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        client.toBlocking().exchange(
+                HttpRequest.POST("/save", "fullName=A&phone=1&carBrandIds=15&validDrivingLicense=true")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(sessionA),
+                String.class
+        );
+        long id = contactService.findLatestBySession(sessionA.getValue()).orElseThrow().id();
+
+        Cookie sessionB = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        HttpResponse<String> response = client.toBlocking().exchange(
+                HttpRequest.POST(
+                        "/save",
+                        "submissionId=" + id
+                                + "&fullName=Hacker&phone=9&carBrandIds=15&validDrivingLicense=true"
+                )
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(sessionB),
+                String.class
+        );
+
+        assertEquals(200, response.status().getCode());
+        assertTrue(response.body().contains("ei õnnestunud uuendada"));
+    }
+
+    @Test
     void getHomeReturnsFormAndSessionCookie() {
         HttpResponse<String> response = client.toBlocking().exchange(HttpRequest.GET("/"), String.class);
         assertEquals(200, response.status().getCode());
@@ -38,6 +149,8 @@ class HomeControllerTest {
         assertTrue(response.body().contains("Muuda viimati sisestatud andmeid"));
         assertTrue(response.body().contains("Tühista"));
         assertTrue(response.getCookies().contains(SessionCookies.NAME));
+        assertTrue(response.getCookies().contains(LocaleCookies.NAME));
+        assertEquals("et", response.getCookies().get(LocaleCookies.NAME).getValue());
     }
 
     @Test
