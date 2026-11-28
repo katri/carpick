@@ -40,4 +40,8 @@ public class ContactService {
     public Optional<ContactSubmission> findLatestBySession(String sessionId) {
         return contactSubmissionRepository.findLatestBySessionId(sessionId);
     }
+
+    public Optional<ContactSubmission> findByIdAndSession(long submissionId, String sessionId) {
+        return contactSubmissionRepository.findByIdAndSessionId(submissionId, sessionId);
+    }
 }

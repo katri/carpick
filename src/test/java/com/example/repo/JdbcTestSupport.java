@@ -5,7 +5,7 @@ import java.lang.reflect.Proxy;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.util.Objects;
-/** Minimal test double: {@link DataSource#getConnection()} always fails. */
+
 final class JdbcTestSupport {
 
     private JdbcTestSupport() {

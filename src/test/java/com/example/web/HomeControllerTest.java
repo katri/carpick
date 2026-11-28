@@ -5,6 +5,7 @@ import com.example.service.ContactService;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.MediaType;
+import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.client.HttpClient;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.http.cookie.Cookie;
@@ -49,8 +50,7 @@ class HomeControllerTest {
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .cookie(session);
         HttpResponse<String> saveResponse = client.toBlocking().exchange(save, String.class);
-        assertEquals(200, saveResponse.status().getCode());
-        assertTrue(saveResponse.body().contains("salvestatud"));
+        assertSuccessfulSaveResponse(session, saveResponse);
 
         HttpRequest<?> reload = HttpRequest.GET("/").cookie(session);
         HttpResponse<String> again = client.toBlocking().exchange(reload, String.class);
@@ -219,9 +219,9 @@ class HomeControllerTest {
                 String.class
         );
 
-        assertEquals(200, saveResponse.status().getCode());
-        assertTrue(saveResponse.body().contains("salvestatud"));
-        assertFalse(saveResponse.body().contains("Peeter Ei"));
+        assertSuccessfulSaveResponse(session, saveResponse);
+        HttpResponse<String> homeAfterSave = homeHtmlAfterSave(session, saveResponse);
+        assertFalse(homeAfterSave.body().contains("Peeter Ei"));
 
         var saved = contactService.findLatestBySession(session.getValue()).orElseThrow();
         assertEquals("Peeter Ei", saved.fullName());
@@ -232,5 +232,71 @@ class HomeControllerTest {
                 String.class
         );
         assertFalse(reload.body().contains("Peeter Ei"));
+    }
+
+    private void assertSuccessfulSaveResponse(Cookie session, HttpResponse<String> saveResponse) {
+        assertTrue(isRedirect(saveResponse.status().getCode()), () -> "expected redirect, got " + saveResponse.status());
+        assertFlashCookieOnSaveResponse(saveResponse);
+        HttpResponse<String> home = client.toBlocking().exchange(
+                homeAfterRedirect(session, saveResponse),
+                String.class
+        );
+        assertTrue(home.body().contains("salvestatud"));
+    }
+
+    @Test
+    void successfulSaveExposesFlashCookieOnRedirect() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        HttpResponse<String> saveResponse = client.toBlocking().exchange(
+                HttpRequest.POST("/save", "fullName=Flash&phone=1&carBrandIds=15&validDrivingLicense=true")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertTrue(isRedirect(saveResponse.status().getCode()));
+        assertFlashCookieOnSaveResponse(saveResponse);
+        HttpResponse<String> home = client.toBlocking().exchange(
+                homeAfterRedirect(session, saveResponse),
+                String.class
+        );
+        assertTrue(home.body().contains("salvestatud"));
+    }
+
+    private static void assertFlashCookieOnSaveResponse(HttpResponse<String> saveResponse) {
+        assertTrue(saveResponse.getCookies().contains(FlashCookies.NAME));
+        Cookie flash = saveResponse.getCookies().get(FlashCookies.NAME);
+        assertEquals(FlashCookies.CODE_SAVE_SUCCESS, flash.getValue());
+    }
+
+    private HttpResponse<String> homeHtmlAfterSave(Cookie session, HttpResponse<String> saveResponse) {
+        if (isRedirect(saveResponse.status().getCode())) {
+            return client.toBlocking().exchange(homeAfterRedirect(session, saveResponse), String.class);
+        }
+        return saveResponse;
+    }
+
+    private static boolean isRedirect(int status) {
+        return status == 302 || status == 303;
+    }
+
+    private static HttpRequest<?> homeAfterRedirect(Cookie session, HttpResponse<String> postResponse) {
+        MutableHttpRequest<?> request = HttpRequest.GET("/");
+        if (postResponse.getCookies().contains(SessionCookies.NAME)) {
+            request.cookie(postResponse.getCookies().get(SessionCookies.NAME));
+        } else {
+            request.cookie(session);
+        }
+        if (postResponse.getCookies().contains(FlashCookies.NAME)) {
+            Cookie flash = postResponse.getCookies().get(FlashCookies.NAME);
+            if (flash.getValue() != null && !flash.getValue().isBlank()) {
+                request.cookie(flash);
+            }
+        }
+        return request;
     }
 }

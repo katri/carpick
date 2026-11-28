@@ -13,7 +13,6 @@ public class ContactForm {
     private List<Long> carBrandIds = new ArrayList<>();
     private String validDrivingLicense;
 
-    /** Present when editing; blank or omitted for a new submission. */
     private String submissionId;
 
     public String getFullName() {

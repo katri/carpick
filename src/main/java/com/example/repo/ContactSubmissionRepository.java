@@ -1,5 +1,6 @@
 package com.example.repo;
 
+import com.example.SubmissionNotFoundException;
 import com.example.domain.ContactSubmission;
 import io.micronaut.context.annotation.Requires;
 import jakarta.inject.Singleton;
@@ -18,6 +19,12 @@ import java.util.Optional;
 @Singleton
 @Requires(beans = DataSource.class)
 public class ContactSubmissionRepository {
+
+    private static final String FIND_BY_ID_AND_SESSION = """
+            SELECT id, session_id, full_name, phone, valid_driving_license, created_at, updated_at
+            FROM contact_submission
+            WHERE id = ? AND session_id = ?
+            """;
 
     private static final String FIND_LATEST_BY_SESSION = """
             SELECT id, session_id, full_name, phone, valid_driving_license, created_at, updated_at
@@ -58,18 +65,38 @@ public class ContactSubmissionRepository {
         this.dataSource = dataSource;
     }
 
-    public Optional<ContactSubmission> findLatestBySessionId(String sessionId) {
+    public Optional<ContactSubmission> findByIdAndSessionId(long id, String sessionId) {
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(FIND_LATEST_BY_SESSION)) {
-            statement.setString(1, sessionId);
+             PreparedStatement statement = connection.prepareStatement(FIND_BY_ID_AND_SESSION)) {
+            statement.setLong(1, id);
+            statement.setString(2, sessionId);
+            SubmissionHeader header;
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
                     return Optional.empty();
                 }
-                long id = rs.getLong("id");
-                List<Long> brandIds = loadInterests(connection, id);
-                return Optional.of(mapRow(rs, brandIds));
+                header = readHeader(rs);
             }
+            List<Long> brandIds = loadInterests(connection, header.id());
+            return Optional.of(header.toSubmission(brandIds));
+        } catch (SQLException e) {
+            throw new RepositoryException("Failed to load contact submission", e);
+        }
+    }
+
+    public Optional<ContactSubmission> findLatestBySessionId(String sessionId) {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(FIND_LATEST_BY_SESSION)) {
+            statement.setString(1, sessionId);
+            SubmissionHeader header;
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                header = readHeader(rs);
+            }
+            List<Long> brandIds = loadInterests(connection, header.id());
+            return Optional.of(header.toSubmission(brandIds));
         } catch (SQLException e) {
             throw new RepositoryException("Failed to load contact submission", e);
         }
@@ -109,7 +136,7 @@ public class ContactSubmissionRepository {
                             connection, submissionId, sessionId, fullName, phone, validDrivingLicense, now
                     );
                     if (updated == 0) {
-                        throw new RepositoryException("Contact submission not found for update");
+                        throw new SubmissionNotFoundException();
                     }
                     replaceInterests(connection, submissionId, carBrandIds);
                 },
@@ -235,16 +262,38 @@ public class ContactSubmissionRepository {
         }
     }
 
-    private static ContactSubmission mapRow(ResultSet rs, List<Long> brandIds) throws SQLException {
-        return new ContactSubmission(
+    private static SubmissionHeader readHeader(ResultSet rs) throws SQLException {
+        return new SubmissionHeader(
                 rs.getLong("id"),
                 rs.getString("session_id"),
                 rs.getString("full_name"),
                 rs.getString("phone"),
                 rs.getBoolean("valid_driving_license"),
                 rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("updated_at").toInstant(),
-                brandIds
+                rs.getTimestamp("updated_at").toInstant()
         );
+    }
+
+    private record SubmissionHeader(
+            long id,
+            String sessionId,
+            String fullName,
+            String phone,
+            boolean validDrivingLicense,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        ContactSubmission toSubmission(List<Long> carBrandIds) {
+            return new ContactSubmission(
+                    id,
+                    sessionId,
+                    fullName,
+                    phone,
+                    validDrivingLicense,
+                    createdAt,
+                    updatedAt,
+                    carBrandIds
+            );
+        }
     }
 }

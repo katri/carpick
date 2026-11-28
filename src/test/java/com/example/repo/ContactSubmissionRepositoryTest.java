@@ -1,5 +1,6 @@
 package com.example.repo;
 
+import com.example.SubmissionNotFoundException;
 import com.example.domain.ContactSubmission;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
@@ -70,6 +71,22 @@ class ContactSubmissionRepositoryTest {
 
             ContactSubmission latest = repository.findLatestBySessionId(session).orElseThrow();
             assertEquals("Second", latest.fullName());
+        }
+
+        @Test
+        void updateRequiresMatchingSessionId() {
+            String ownerSession = UUID.randomUUID().toString();
+            String otherSession = UUID.randomUUID().toString();
+            repository.insert(ownerSession, "Owner", "+1", true, List.of(15L));
+            long id = repository.findLatestBySessionId(ownerSession).orElseThrow().id();
+
+            assertThrows(
+                    SubmissionNotFoundException.class,
+                    () -> repository.update(id, otherSession, "Hacker", "+2", false, List.of(16L))
+            );
+
+            ContactSubmission unchanged = repository.findByIdAndSessionId(id, ownerSession).orElseThrow();
+            assertEquals("Owner", unchanged.fullName());
         }
     }
 }
