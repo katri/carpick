@@ -1,5 +1,6 @@
 Thumbs.db
 .DS_Store
+.env
 .gradle
 gradle-local.properties
 build/
