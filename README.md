@@ -5,31 +5,33 @@ Micronaut contact form with car brand interests, session-scoped submissions, and
 ## Requirements
 
 - Docker (Compose) for the recommended full stack
-- Java 17 + Gradle (wrapper) for tests and optional host-side `run`
+- **JDK 17+** and the Gradle wrapper (`gradlew` / `gradlew.bat`) for tests and optional host-side `run`
+
+Optional: copy [`gradle-local.properties.example`](gradle-local.properties.example) to `gradle-local.properties` (gitignored) for a machine-specific JDK path or **Windows corporate TLS** (`Windows-ROOT`). The Gradle wrapper loads that file before startup; shared `gradle.properties` stays portable for Linux, macOS, and CI.
 
 ## Run everything in Docker (recommended)
 
 Build the JAR on the host, then the image only copies it (avoids TLS and Gradle cache issues inside Docker).
+
+**Windows (PowerShell):**
 
 ```powershell
 .\gradlew.bat prepareDocker
 docker compose up --build -d
 ```
 
+**Linux / macOS:**
+
+```bash
+./gradlew prepareDocker
+docker compose up --build -d
+```
+
 Open http://localhost:8080. Flyway migrates on startup.
 
-Detached mode:
+Detached mode: `docker compose up --build -d` then `docker compose logs -f app`.
 
-```powershell
-docker compose up --build -d
-docker compose logs -f app
-```
-
-Stop:
-
-```powershell
-docker compose down
-```
+Stop: `docker compose down`
 
 Use `docker compose down -v` to remove the database volume.
 
@@ -37,11 +39,13 @@ Inside Compose, the app uses `CARPICK_DB_HOST=postgres` (the service name). JDBC
 
 ## Tests (host)
 
-```powershell
-.\gradlew.bat check
+Does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mode.
+
+```bash
+./gradlew clean check
 ```
 
-Does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mode.
+(Windows: `.\gradlew.bat clean check`.)
 
 ## Troubleshooting
 
@@ -56,16 +60,22 @@ docker ps -a
 
 Remove old stacks or rename services so only one Postgres publishes `5432`.
 
-**Docker build: JAR not found** — Run `.\gradlew.bat prepareDocker` before `docker compose build`.
+**Docker build: JAR not found** — Run `prepareDocker` on the host (`./gradlew prepareDocker` or `.\gradlew.bat prepareDocker`) before `docker compose build`.
+
+**`./gradlew`: Permission denied (Linux/macOS)** — Run `chmod +x gradlew` once, or ensure the wrapper was checked out with the executable bit (the repo sets this in Git).
+
+**Gradle HTTPS / certificate errors on Windows** — Copy `gradle-local.properties.example` to `gradle-local.properties` and uncomment `systemProp.javax.net.ssl.trustStoreType=Windows-ROOT`.
 
 ## Optional: app on host, Postgres in Docker
 
 Useful for IDE debugging with the same database:
 
-```powershell
+```bash
 docker compose up -d postgres
-.\gradlew.bat run
+./gradlew run
 ```
+
+(Windows: `.\gradlew.bat run`.)
 
 | Variable | Default (host → published port) |
 |----------|----------------------------------|

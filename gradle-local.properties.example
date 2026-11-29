@@ -1,7 +1,13 @@
-# Copy to gradle-local.properties and set your JDK 17+ install (not Java 8).
-# gradle-local.properties is gitignored — one file per machine.
+# Copy to gradle-local.properties and adjust (gradle-local.properties is gitignored).
+# gradlew / gradlew.bat read org.gradle.java.home and systemProp.* before starting Gradle.
 #
-# IntelliJ: Settings → Build Tools → Gradle → Gradle JVM path, or %USERPROFILE%\.jdks\...
+# JDK 17+ (required for Micronaut Gradle plugins)
+# — gradlew.bat also reads org.gradle.java.home when JAVA_HOME is unset (Windows).
+# — On Linux/macOS, set JAVA_HOME or uncomment and set the line below.
+# IntelliJ: Settings → Build Tools → Gradle → Gradle JVM, or ~/.jdks/...
 # Use forward slashes on Windows — Gradle accepts them.
 #
-org.gradle.java.home=C:/Users/YOU/.jdks/ms-17.0.20.1
+# org.gradle.java.home=C:/Users/YOU/.jdks/ms-17.0.20.1
+#
+# Corporate TLS (Windows only — uncomment if Gradle cannot download plugins/deps over HTTPS):
+# systemProp.javax.net.ssl.trustStoreType=Windows-ROOT
