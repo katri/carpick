@@ -31,9 +31,29 @@ public class LocaleController {
                     .cookie(localeCookies.languageCookie(LocaleCookies.DEFAULT_LANG));
         }
         URI target = redirect
-                .filter(uri -> uri.startsWith("/"))
-                .map(URI::create)
+                .flatMap(LocaleController::safeLocalRedirect)
                 .orElse(URI.create("/"));
         return HttpResponse.seeOther(target).cookie(localeCookies.languageCookie(normalized));
+    }
+
+    static Optional<URI> safeLocalRedirect(String redirect) {
+        if (redirect == null || redirect.isBlank()) {
+            return Optional.empty();
+        }
+        String path = redirect.trim();
+        if (!path.startsWith("/") || path.startsWith("//")) {
+            return Optional.empty();
+        }
+        URI uri = URI.create(path);
+        if (uri.getScheme() != null) {
+            return Optional.empty();
+        }
+        if (uri.getHost() != null) {
+            return Optional.empty();
+        }
+        if (uri.getAuthority() != null && !uri.getAuthority().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(uri);
     }
 }
