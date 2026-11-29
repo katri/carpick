@@ -1,23 +1,25 @@
-# Dependabot version updates + GitHub security advisories for declared dependencies.
-# Alerts appear under Repository → Security → Dependabot.
+# Dependabot: security alerts always apply; rules below limit version-update PR noise.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
-    # Stay on Gradle 8.x until Micronaut/tooling is upgraded together.
+    open-pull-requests-limit: 3
+    # Gradle 8.x wrapper patches and same-major libs — merge when CI is green.
     ignore:
       - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.micronaut.application"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.micronaut.aot"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "com.gradleup.shadow"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
-    # Workflows pin major tags (@v4); let humans review 4→5→6 jumps.
-    ignore:
-      - dependency-name: "actions/*"
-        update-types: ["version-update:semver-major"]
+    # No automatic Action version PRs; bump .github/workflows manually. Security advisories still apply.
+    open-pull-requests-limit: 0

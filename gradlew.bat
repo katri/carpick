@@ -38,6 +38,14 @@ for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 
+@rem Machine-specific JDK / TLS (gradle-local.properties is gitignored)
+if exist "%APP_HOME%gradle-local.properties" (
+  for /f "eol=# usebackq tokens=1,* delims==" %%a in ("%APP_HOME%gradle-local.properties") do (
+    if /I "%%a"=="org.gradle.java.home" set "JAVA_HOME=%%b"
+    if /I "%%a"=="systemProp.javax.net.ssl.trustStoreType" set "DEFAULT_JVM_OPTS=%DEFAULT_JVM_OPTS% "-Djavax.net.ssl.trustStoreType=%%b""
+  )
+)
+
 @rem Find java.exe
 if defined JAVA_HOME goto findJavaFromJavaHome
 
