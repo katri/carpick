@@ -24,7 +24,7 @@
 @rem ##########################################################################
 
 @rem Set local scope for the variables with windows NT shell
-if "%OS%"=="Windows_NT" setlocal EnableDelayedExpansion
+if "%OS%"=="Windows_NT" setlocal
 
 set DIRNAME=%~dp0
 if "%DIRNAME%"=="" set DIRNAME=.
@@ -35,23 +35,8 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
-@rem Optional machine settings (gradle-local.properties, gitignored): JDK path and systemProp.* JVM flags.
-set "_GRADLE_LOCAL=%APP_HOME%\gradle-local.properties"
-set "DEFAULT_JVM_OPTS=-Xmx64m -Xms64m"
-if exist "%_GRADLE_LOCAL%" (
-    for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%_GRADLE_LOCAL%") do (
-        set "_prop_key=%%a"
-        for /f "tokens=* delims= " %%k in ("!_prop_key!") do set "_prop_key=%%k"
-        if /i "!_prop_key!"=="org.gradle.java.home" (
-            for /f "tokens=* delims= " %%j in ("%%b") do set "JAVA_HOME=%%j"
-        )
-        if /i "!_prop_key:~0,11!"=="systemProp." (
-            set "_jvm_name=!_prop_key:~11!"
-            for /f "tokens=* delims= " %%v in ("%%b") do set "_jvm_val=%%v"
-            set "DEFAULT_JVM_OPTS=!DEFAULT_JVM_OPTS! -D!_jvm_name!=!_jvm_val!"
-        )
-    )
-)
+@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 
 @rem Find java.exe
 if defined JAVA_HOME goto findJavaFromJavaHome
