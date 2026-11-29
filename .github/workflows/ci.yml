@@ -25,16 +25,46 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5; do
-            echo "Gradle attempt ${attempt}/5"
-            if ./gradlew check --no-daemon; then
+
+          LOG=gradle-ci.log
+          MAX_ATTEMPTS=5
+
+          is_verification_failure() {
+            grep -qE '(> Task :test FAILED|There were failing tests|> Task :spotlessCheck FAILED|Spotless check failed|> Task :jacocoTestCoverageVerification FAILED|Rule violated for class files)' "$LOG"
+          }
+
+          is_dependency_retryable() {
+            grep -qE '(Received status code 429|Too Many Requests|Could not resolve all artifacts|Could not resolve |Could not GET |Could not HEAD |Could not download |A problem occurred configuring root project)' "$LOG"
+          }
+
+          for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
+            echo "Gradle attempt ${attempt}/${MAX_ATTEMPTS}"
+            : > "$LOG"
+            set +e
+            ./gradlew check --no-daemon 2>&1 | tee -a "$LOG"
+            status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if [ "$attempt" -eq 5 ]; then
-              echo "Gradle failed after 5 attempts (often Maven Central HTTP 429)."
-              exit 1
+
+            if is_verification_failure; then
+              echo "Verification failed (tests, Spotless, or JaCoCo) — not retrying."
+              exit "$status"
             fi
+
+            if ! is_dependency_retryable; then
+              echo "Build failed for a non-transient reason — not retrying."
+              exit "$status"
+            fi
+
+            if [ "$attempt" -eq "${MAX_ATTEMPTS}" ]; then
+              echo "Dependency resolution still failing after ${MAX_ATTEMPTS} attempts (often Maven Central HTTP 429)."
+              exit "$status"
+            fi
+
             wait=$((attempt * 45))
-            echo "Waiting ${wait}s before retry..."
+            echo "Transient dependency/network error; waiting ${wait}s before retry..."
             sleep "${wait}"
           done
