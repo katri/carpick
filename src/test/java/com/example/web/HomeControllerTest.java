@@ -137,7 +137,7 @@ class HomeControllerTest {
     assertTrue(response.body().contains("Automargid"));
     assertTrue(response.body().contains("name=\"fullName\""));
     assertTrue(response.body().contains("name=\"validDrivingLicense\""));
-    assertTrue(response.body().contains("/webjars/bootstrap/5.3.3/css/bootstrap.min.css"));
+    assertTrue(response.body().contains("/webjars/bootstrap/5.3.8/css/bootstrap.min.css"));
     assertTrue(response.body().contains("Muuda viimati sisestatud andmeid"));
     assertTrue(response.body().contains("Tühista"));
     assertTrue(response.body().contains("name=\"csrfToken\""));
