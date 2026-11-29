@@ -1,0 +1,15 @@
+# Dependabot version updates + GitHub security advisories for declared dependencies.
+# Alerts appear under Repository → Security → Dependabot.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

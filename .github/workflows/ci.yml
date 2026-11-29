@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -68,3 +68,7 @@ jobs:
             echo "Transient dependency/network error; waiting ${wait}s before retry..."
             sleep "${wait}"
           done
+
+      - name: Submit Gradle dependencies
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: gradle/actions/dependency-submission@v4

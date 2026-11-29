@@ -51,6 +51,14 @@ Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Doc
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `./gradlew check` on GitHub (Spotless, tests, JaCoCo; Gradle cache + retries only for transient dependency/Maven Central errors). Locally, use `clean check` for a full reset. Measured coverage: [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md).
 
+### Security on GitHub
+
+Three complementary checks (no extra local setup):
+
+1. **Dependabot** ([`dependabot.yml`](.github/dependabot.yml)) — GitHub emails/alerts when a library in `build.gradle` has a known CVE, and can open weekly update PRs for Gradle and Actions.
+2. **Dependency Review** — On each PR, GitHub flags if the change **adds** a dependency with a high-severity advisory. After merge to `main`, CI submits the Gradle dependency list so the next PR can be compared.
+3. **CodeQL** ([`codeql.yml`](.github/workflows/codeql.yml)) — Scans **your Java code** for issues (injection, unsafe crypto, auth mistakes); on push to `main`, PRs targeting `main`, and weekly (Monday 06:30 UTC).
+
 ## Run app on host (optional)
 
 ```powershell
