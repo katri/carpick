@@ -14,6 +14,8 @@ With `MICRONAUT_ENVIRONMENTS=prod`, the app expects **explicit** configuration (
 | `CARPICK_DB_USER` | Database user |
 | `CARPICK_DB_PASSWORD` | Database password |
 | `CARPICK_SESSION_SECRET` | HMAC key for signed `CARPICK_SESSION` cookies (≥ 32 UTF-8 bytes) |
+| `CARPICK_OPS_USERNAME` | HTTP Basic user for operators (detailed `/health`) |
+| `CARPICK_OPS_PASSWORD` | HTTP Basic password for operators (use a strong secret) |
 
 Expose these via your platform’s secret store (Kubernetes secrets, cloud parameter store, etc.), not committed files.
 
@@ -32,6 +34,10 @@ Set `CARPICK_SESSION_SECRET` to that value before starting the app. The default 
 ## Docker Compose (local)
 
 `docker-compose.yml` sets known Postgres and session values so the stack runs with zero setup. That file is **not** a production manifest. For production, use separate infrastructure, strong credentials, `MICRONAUT_ENVIRONMENTS=prod`, and TLS in front of the app (`carpick.cookies.secure=true`).
+
+## Health endpoint
+
+`GET /health` stays reachable for load balancers and orchestration probes (`endpoints.health.sensitive=false`) but **does not** expose JDBC or other subsystem details to anonymous callers (`endpoints.health.details-visible=AUTHENTICATED`). Operators use HTTP Basic with `CARPICK_OPS_USERNAME` / `CARPICK_OPS_PASSWORD` to read detailed health JSON. See [AUTHENTICATION.md](AUTHENTICATION.md).
 
 ## Logging and personal data
 

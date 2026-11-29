@@ -24,11 +24,14 @@ Stop: `docker compose down` (add `-v` to reset the database volume).
 
 ## Health
 
-`GET /health` returns JSON application health (Micronaut management). The response includes JDBC status for the default datasource — `UP` when the database is reachable (PostgreSQL in Docker / host run; in-memory H2 during tests).
+`GET /health` returns JSON application health (Micronaut management). **Anonymous** callers see only aggregate `status` (e.g. `UP`); JDBC details require **HTTP Basic** ops credentials (`CARPICK_OPS_USERNAME` / `CARPICK_OPS_PASSWORD`, role `ROLE_OPS`). The contact form and other routes stay public (`micronaut.security.intercept-url-map`).
 
 ```powershell
 curl http://localhost:8080/health
+curl -u "ops:<CARPICK_OPS_PASSWORD>" http://localhost:8080/health
 ```
+
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
 ## Tests and code style
 

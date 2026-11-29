@@ -13,6 +13,7 @@ Architecture, data model, time estimate, and notes on the task. See also [README
 | **Flyway** | Schema and seeds | Versioned migrations; same scripts for Postgres and H2 tests |
 | **Thymeleaf** | HTML UI | Server-side form, validation errors, `messages_*.properties` i18n |
 | **JDBC** | Persistence | Clear SQL; no JPA for this scope |
+| **Micronaut Security** | Ops HTTP Basic | Detailed `/health` only; public UI anonymous |
 
 Also: HikariCP, signed session cookie (HMAC-SHA256), Bootstrap 5 (responsive), JaCoCo on `gradlew check` (≥ 80%).
 
@@ -63,7 +64,7 @@ On plan; no meaningful overrun. Commits span ~5 calendar days because work was d
 
 ## Known limitations
 
-- Session cookie only (no login accounts).
+- Contact form: session cookie only (no end-user login). Ops: HTTP Basic for detailed `/health` only.
 - CSRF: HMAC token per session on `POST /save` and `POST /edit-latest` (`CsrfTokens`, hidden `csrfToken` field).
 - Catalog changes via Flyway, not admin UI.
 - UI and seeded catalog: **Estonian + English** only.

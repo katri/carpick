@@ -25,6 +25,7 @@ dependencies {
     implementation("io.micronaut.views:micronaut-views-core")
     implementation("io.micronaut.views:micronaut-views-thymeleaf")
     implementation("io.micronaut.validation:micronaut-validation")
+    implementation("io.micronaut.security:micronaut-security")
     compileOnly("io.micronaut:micronaut-http-client")
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("org.postgresql:postgresql")
