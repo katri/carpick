@@ -30,13 +30,21 @@ Stop: `docker compose down` (add `-v` to reset the database volume).
 curl http://localhost:8080/health
 ```
 
-## Tests
+## Tests and code style
+
+Format Java sources (Google Java Format via [Spotless](https://github.com/diffplug/spotless)):
+
+```powershell
+.\gradlew.bat spotlessApply
+```
+
+Run the full verification suite (format check, tests, JaCoCo **≥ 80%** branch and line coverage):
 
 ```powershell
 .\gradlew.bat clean check
 ```
 
-Tests use in-memory H2; Docker is not required. `check` enforces **≥ 80%** JaCoCo branch and line coverage. Report: `build/reports/jacoco/test/html/index.html`.
+Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Docker is not required.
 
 ## Run app on host (optional)
 

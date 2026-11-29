@@ -3,6 +3,7 @@ plugins {
     id("com.gradleup.shadow") version "8.3.9"
     id("io.micronaut.aot") version "4.6.2"
     id("jacoco")
+    id("com.diffplug.spotless") version "8.12.0"
 }
 
 version = "0.1"
@@ -116,8 +117,19 @@ tasks.named("jacocoTestCoverageVerification") {
     }
 }
 
+spotless {
+    java {
+        target("src/**/*.java")
+        googleJavaFormat()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
 tasks.named("check") {
     dependsOn(tasks.named("jacocoTestCoverageVerification"))
+    dependsOn(tasks.named("spotlessCheck"))
 }
 
 tasks.register("prepareDocker") {
