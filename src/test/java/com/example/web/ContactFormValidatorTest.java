@@ -67,6 +67,24 @@ class ContactFormValidatorTest {
     }
 
     @Test
+    void rejectsPhoneWithMoreThanFifteenDigits() {
+        ContactForm form = validForm();
+        form.setPhone("1234567890123456");
+
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("phone"));
+    }
+
+    @Test
+    void rejectsPhoneWithEmbeddedPlusSign() {
+        ContactForm form = validForm();
+        form.setPhone("51234+99");
+
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("phone"));
+    }
+
+    @Test
     void missingFieldsProduceErrors() {
         ContactForm form = new ContactForm();
         Map<String, String> errors = validator.validate(form, Set.of(1L), ET);
@@ -105,6 +123,7 @@ class ContactFormValidatorTest {
                 Instant.now(), Instant.now(), List.of(15L, 17L));
         validator.applyToForm(form, saved);
         assertEquals("Mari Maasikas", form.getFullName());
+        assertEquals("+372555", form.getPhone());
         assertEquals(List.of(15L, 17L), form.getCarBrandIds());
         assertEquals("true", form.getValidDrivingLicense());
         assertEquals("1", form.getSubmissionId());

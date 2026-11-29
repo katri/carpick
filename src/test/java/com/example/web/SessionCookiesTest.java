@@ -183,6 +183,51 @@ class SessionCookiesTest {
     }
 
     @Test
+    void rejectsMaxInactiveSecondsBelowOne() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> SessionCookies.forTests(false, TEST_SECRET, 0)
+        );
+    }
+
+    @Test
+    void rejectsCookieWithNonNumericExpirySegment() {
+        String forged = VALID_SESSION_ID + ".not-a-timestamp.abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd";
+
+        String resolved = sessionCookies.resolveOrCreate(Optional.of(forged));
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void reissuedCookieExtendsSessionWithNewExpiry() {
+        Clock start = Clock.fixed(
+                Instant.parse("2026-06-01T10:00:00Z"),
+                ZoneOffset.UTC
+        );
+        SessionCookies atStart = SessionCookies.forTests(
+                false, TEST_SECRET, 120, start
+        );
+
+        Cookie first = atStart.sessionCookie(VALID_SESSION_ID);
+        assertEquals(VALID_SESSION_ID, atStart.resolveOrCreate(Optional.of(first.getValue())));
+
+        Clock later = Clock.offset(start, Duration.ofSeconds(30));
+        SessionCookies midSession = SessionCookies.forTests(
+                false, TEST_SECRET, 120, later
+        );
+        Cookie renewed = midSession.sessionCookie(VALID_SESSION_ID);
+
+        assertTrue(renewed.getValue().startsWith(VALID_SESSION_ID + "."));
+        assertFalse(first.getValue().equals(renewed.getValue()));
+        assertEquals(
+                VALID_SESSION_ID,
+                midSession.resolveOrCreate(Optional.of(renewed.getValue()))
+        );
+    }
+
+    @Test
     void sessionCookieHasExpectedSecurityAttributes() {
         Cookie cookie =
                 sessionCookies.sessionCookie(VALID_SESSION_ID);

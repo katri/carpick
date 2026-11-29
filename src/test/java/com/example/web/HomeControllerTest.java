@@ -324,6 +324,27 @@ class HomeControllerTest {
     }
 
     @Test
+    void postWithInvalidPhoneShowsValidationError() {
+        Cookie session = client.toBlocking()
+                .exchange(HttpRequest.GET("/"), String.class)
+                .getCookies()
+                .get(SessionCookies.NAME);
+
+        HttpResponse<String> response = client.toBlocking().exchange(
+                HttpRequest.POST(
+                        "/save",
+                        "fullName=Karl+Test&phone=123&carBrandIds=15&validDrivingLicense=true"
+                )
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .cookie(session),
+                String.class
+        );
+
+        assertEquals(200, response.status().getCode());
+        assertTrue(response.body().contains("kehtiv telefoninumber"));
+    }
+
+    @Test
     void postWithEiAnswerPersistsAndReloads() {
         Cookie session = client.toBlocking()
                 .exchange(HttpRequest.GET("/"), String.class)

@@ -47,6 +47,12 @@ Does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mod
 
 (Windows: `.\gradlew.bat clean check`.)
 
+**Coverage:** `check` enforces **≥ 80% branch and line** coverage (JaCoCo). Open the HTML report after a successful run:
+
+`build/reports/jacoco/test/html/index.html`
+
+See [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md) for handover details.
+
 ## Troubleshooting
 
 **Port 8080 already in use** — Stop `gradlew run`, an IDE run, or an existing `carpick` app container. Only one process can bind `:8080`.
