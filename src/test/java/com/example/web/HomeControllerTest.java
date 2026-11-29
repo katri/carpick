@@ -56,7 +56,7 @@ class HomeControllerTest {
         );
         assertEquals(200, response.status().getCode());
         assertTrue(response.body().contains("Automargid"));
-        assertTrue(response.body().contains("Vali soovitud automark"));
+        assertTrue(response.body().contains("CarPick"));
         assertFalse(response.body().contains("First and last name"));
     }
 
