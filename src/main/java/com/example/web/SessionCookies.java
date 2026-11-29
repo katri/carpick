@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Singleton
-final class SessionCookies {
+public final class SessionCookies {
 
     static final String NAME = "CARPICK_SESSION";
 

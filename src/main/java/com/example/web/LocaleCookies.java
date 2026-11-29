@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 
 @Singleton
-final class LocaleCookies {
+public final class LocaleCookies {
 
     static final String NAME = "CARPICK_LANG";
     static final String DEFAULT_LANG = "et";

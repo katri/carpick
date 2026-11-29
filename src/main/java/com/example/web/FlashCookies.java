@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 @Singleton
-final class FlashCookies {
+public final class FlashCookies {
 
     static final String NAME = "CARPICK_FLASH";
     static final String CODE_SAVE_SUCCESS = "SAVE_SUCCESS";

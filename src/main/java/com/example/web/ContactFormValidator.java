@@ -74,9 +74,7 @@ public class ContactFormValidator {
                 normalized.append(character);
             } else if (character == '+' && normalized.isEmpty()) {
                 normalized.append(character);
-            } else if (isIgnorableSeparator(character)) {
-                continue;
-            } else {
+            } else if (!isIgnorableSeparator(character)) {
                 return null;
             }
         }
