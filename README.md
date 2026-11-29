@@ -93,16 +93,24 @@ docker compose up -d postgres
 
 ## Production profile
 
-Behind HTTPS, enable secure cookies:
+`docker-compose.yml` and JDBC defaults in `application.properties` are **local development only**. Production must set `MICRONAUT_ENVIRONMENTS=prod`, terminate TLS at the proxy, and provide database credentials plus `CARPICK_SESSION_SECRET` (no dev fallbacks in `application-prod.properties`).
+
+See [docs/PRODUCTION.md](docs/PRODUCTION.md) for required variables, secret generation, rotation, and logging guidance.
+
+Example (host run behind HTTPS, with Postgres already configured):
 
 ```powershell
 $env:MICRONAUT_ENVIRONMENTS = "prod"
+$env:CARPICK_SESSION_SECRET = "<generated-secret>"
+$env:CARPICK_DB_HOST = "localhost"
+$env:CARPICK_DB_PORT = "5432"
+$env:CARPICK_DB_NAME = "carpick"
+$env:CARPICK_DB_USER = "carpick"
+$env:CARPICK_DB_PASSWORD = "<strong-password>"
 .\gradlew.bat run
 ```
 
-For a container deployment, set `MICRONAUT_ENVIRONMENTS=prod` in the app service environment and terminate TLS at the proxy.
-
-`application-prod.properties` only sets `carpick.cookies.secure=true`.
+Generate a session secret: `openssl rand -hex 32` (details in [docs/PRODUCTION.md](docs/PRODUCTION.md)).
 
 ### Migrations
 
@@ -124,5 +132,5 @@ Produces `handover/database/carpick-handover.sql`. Restore and migration vs dump
 |-------------|---------------|-------------------------------------|
 | `docker compose up` (app service) | `postgres` | `false` (HTTP to container) |
 | `gradlew run` + Compose Postgres | `localhost` | `false` |
-| `prod` profile | (env) | `true` |
+| `prod` profile | **required** env (no defaults) | `true` |
 | tests | in-memory H2 | `false` |

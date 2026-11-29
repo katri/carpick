@@ -1,3 +1,4 @@
+<!-- Do not log form PII, session cookies, or secrets; keep production root level at INFO. -->
 <configuration>
 
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
