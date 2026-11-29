@@ -22,6 +22,14 @@ Open http://localhost:8080. Flyway runs migrations on startup.
 
 Stop: `docker compose down` (add `-v` to reset the database volume).
 
+## Health
+
+`GET /health` returns JSON application health (Micronaut management). The response includes JDBC status for the default datasource — `UP` when the database is reachable (PostgreSQL in Docker / host run; in-memory H2 during tests).
+
+```powershell
+curl http://localhost:8080/health
+```
+
 ## Tests
 
 ```powershell
