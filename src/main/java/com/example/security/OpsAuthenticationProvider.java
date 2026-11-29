@@ -46,8 +46,11 @@ public class OpsAuthenticationProvider implements HttpRequestAuthenticationProvi
     if (identity == null || secret == null) {
       return AuthenticationResponse.failure();
     }
-    if (!constantTimeEquals(identity.getBytes(StandardCharsets.UTF_8), expectedUsername)
-        || !constantTimeEquals(secret.getBytes(StandardCharsets.UTF_8), expectedPassword)) {
+    boolean usernameMatches =
+        constantTimeEquals(identity.getBytes(StandardCharsets.UTF_8), expectedUsername);
+    boolean passwordMatches =
+        constantTimeEquals(secret.getBytes(StandardCharsets.UTF_8), expectedPassword);
+    if (!usernameMatches || !passwordMatches) {
       return AuthenticationResponse.failure();
     }
     return AuthenticationResponse.success(identity, List.of(ROLE_OPS));

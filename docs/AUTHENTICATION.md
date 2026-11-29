@@ -17,7 +17,7 @@ Configuration:
 - `micronaut.security.intercept-url-map` — `/**` → `isAnonymous()` so the UI stays public.
 - `endpoints.health.details-visible=AUTHENTICATED` — details only when a `Principal` is present after Basic auth.
 
-Invalid Basic credentials on any request receive **401 Unauthorized** (Micronaut Security), not partial health details.
+**Invalid or wrong Basic credentials** (e.g. bad `GET /health` auth): Micronaut Security may respond with **401 Unauthorized**, or the request may be treated as **anonymous**. In both cases the caller must **not** receive JDBC or other protected health details—only aggregate `status` when the endpoint allows anonymous access. See `HealthEndpointTest.healthInvalidOpsBasicAuthDoesNotExposeJdbcDetails`.
 
 ## Implementation
 
