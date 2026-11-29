@@ -49,7 +49,7 @@ Run the full verification suite (format check, tests, JaCoCo **≥ 80%** branch 
 
 Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Docker is not required.
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same `./gradlew clean check` on GitHub (Spotless, tests, JaCoCo). Measured coverage: [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `./gradlew check` on GitHub (Spotless, tests, JaCoCo; Gradle cache + retries for Maven Central rate limits). Locally, use `clean check` for a full reset. Measured coverage: [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md).
 
 ## Run app on host (optional)
 

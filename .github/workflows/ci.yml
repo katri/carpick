@@ -15,7 +15,26 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Fork PRs cannot update the dependency cache; same-repo PRs can.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == true }}
 
       - name: Spotless, tests, and JaCoCo
-        run: ./gradlew clean check --no-daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            echo "Gradle attempt ${attempt}/5"
+            if ./gradlew check --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Gradle failed after 5 attempts (often Maven Central HTTP 429)."
+              exit 1
+            fi
+            wait=$((attempt * 45))
+            echo "Waiting ${wait}s before retry..."
+            sleep "${wait}"
+          done
