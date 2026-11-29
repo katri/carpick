@@ -381,6 +381,31 @@ class HomeControllerTest {
   }
 
   @Test
+  void postWithOversizedSubmissionIdShowsValidationError() {
+    Cookie session =
+        client
+            .toBlocking()
+            .exchange(HttpRequest.GET("/"), String.class)
+            .getCookies()
+            .get(SessionCookies.NAME);
+
+    HttpResponse<String> response =
+        client
+            .toBlocking()
+            .exchange(
+                HttpRequest.POST(
+                        "/save",
+                        "submissionId=999999999999999999999999999999&fullName=Karl+Test&phone=5551234&carBrandIds=15&validDrivingLicense=true")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .cookie(session),
+                String.class);
+
+    assertEquals(200, response.status().getCode());
+    assertTrue(response.body().contains("Esitatud andmete viide ei ole kehtiv."));
+    assertFalse(response.body().contains("Andmed on salvestatud."));
+  }
+
+  @Test
   void postWithDuplicateCarBrandIdsShowsValidationError() {
     Cookie session =
         client

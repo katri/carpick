@@ -40,6 +40,8 @@ class ContactFormTest {
     assertNull(form.resolvedSubmissionId());
     form.setSubmissionId("0");
     assertNull(form.resolvedSubmissionId());
+    form.setSubmissionId("999999999999999999999999999999");
+    assertNull(form.resolvedSubmissionId());
   }
 
   @Test

@@ -153,6 +153,21 @@ class ContactFormValidatorTest {
   }
 
   @Test
+  void oversizedSubmissionIdFails() {
+    ContactForm form = validForm();
+    form.setSubmissionId("999999999999999999999999999999");
+    Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+    assertTrue(errors.containsKey("submissionId"));
+  }
+
+  @Test
+  void maxLongSubmissionIdIsAllowed() {
+    ContactForm form = validForm();
+    form.setSubmissionId(String.valueOf(Long.MAX_VALUE));
+    assertTrue(validator.validate(form, Set.of(15L), ET).isEmpty());
+  }
+
+  @Test
   void applyToFormCopiesSavedValues() {
     ContactForm form = new ContactForm();
     ContactSubmission saved =

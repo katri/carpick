@@ -130,7 +130,16 @@ public class ContactFormValidator {
   }
 
   static boolean isValidSubmissionId(String raw) {
-    return raw.trim().matches(POSITIVE_ID_PATTERN);
+    String trimmed = raw.trim();
+    if (!trimmed.matches(POSITIVE_ID_PATTERN)) {
+      return false;
+    }
+    try {
+      Long.parseLong(trimmed);
+      return true;
+    } catch (NumberFormatException e) {
+      return false;
+    }
   }
 
   private static boolean hasDuplicateBrandIds(List<Long> brandIds) {
