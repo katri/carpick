@@ -7,6 +7,7 @@ import com.example.domain.ContactSubmission;
 import com.example.service.CarBrandService;
 import com.example.service.ContactService;
 import io.micronaut.http.HttpResponse;
+import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.MutableHttpResponse;
 import io.micronaut.http.annotation.Body;
@@ -36,6 +37,7 @@ public class HomeController {
   private final UiMessages uiMessages;
   private final LocaleCookies localeCookies;
   private final SubmissionAuditLog submissionAuditLog;
+  private final CsrfTokens csrfTokens;
 
   public HomeController(
       CarBrandService carBrandService,
@@ -45,7 +47,8 @@ public class HomeController {
       SessionCookies sessionCookies,
       UiMessages uiMessages,
       LocaleCookies localeCookies,
-      SubmissionAuditLog submissionAuditLog) {
+      SubmissionAuditLog submissionAuditLog,
+      CsrfTokens csrfTokens) {
     this.carBrandService = carBrandService;
     this.contactService = contactService;
     this.contactFormValidator = contactFormValidator;
@@ -54,6 +57,7 @@ public class HomeController {
     this.uiMessages = uiMessages;
     this.localeCookies = localeCookies;
     this.submissionAuditLog = submissionAuditLog;
+    this.csrfTokens = csrfTokens;
   }
 
   @Get("/")
@@ -66,7 +70,7 @@ public class HomeController {
     String sessionId = sessionCookies.resolveOrCreate(sessionCookie);
     ContactForm form = new ContactForm();
     List<CarBrand> carBrands = carBrandService.listNestedBrands(locale);
-    Map<String, Object> model = buildPageModel(form, carBrands, locale);
+    Map<String, Object> model = buildPageModel(form, carBrands, locale, sessionId);
     flashCookies
         .resolveFlashCode(flashCookie)
         .map(flashCookies::flashMessageKey)
@@ -81,20 +85,24 @@ public class HomeController {
 
   @Post(value = "/edit-latest", consumes = MediaType.APPLICATION_FORM_URLENCODED)
   @View("home")
-  public HttpResponse<Map<String, Object>> editLatest(
+  public HttpResponse<?> editLatest(
       @CookieValue(LocaleCookies.NAME) Optional<String> langCookie,
-      @CookieValue(SessionCookies.NAME) Optional<String> sessionCookie) {
+      @CookieValue(SessionCookies.NAME) Optional<String> sessionCookie,
+      @Body ContactForm form) {
     Locale locale = requestLocale(langCookie);
     String sessionId = sessionCookies.resolveOrCreate(sessionCookie);
     List<CarBrand> carBrands = carBrandService.listNestedBrands(locale);
+    if (!csrfTokens.isValid(sessionId, form != null ? form.getCsrfToken() : null)) {
+      return csrfFailedResponse(sessionId, carBrands, locale, langCookie);
+    }
     Optional<ContactSubmission> latest = contactService.findLatestBySession(sessionId);
-    ContactForm form = new ContactForm();
-    Map<String, Object> model = buildPageModel(form, carBrands, locale);
+    ContactForm pageForm = new ContactForm();
+    Map<String, Object> model = buildPageModel(pageForm, carBrands, locale, sessionId);
 
     latest.ifPresentOrElse(
         submission -> {
-          contactFormValidator.applyToForm(form, submission);
-          model.put("form", form);
+          contactFormValidator.applyToForm(pageForm, submission);
+          model.put("form", pageForm);
           model.put("infoMessage", uiMessages.get("info.editMode", locale));
         },
         () -> model.put("errorSummary", uiMessages.get("error.summary.editNotFound", locale)));
@@ -113,6 +121,9 @@ public class HomeController {
     Locale locale = requestLocale(langCookie);
     String sessionId = sessionCookies.resolveOrCreate(sessionCookie);
     List<CarBrand> carBrands = carBrandService.listNestedBrands(locale);
+    if (!csrfTokens.isValid(sessionId, form.getCsrfToken())) {
+      return csrfFailedResponse(sessionId, carBrands, locale, langCookie);
+    }
     Map<String, String> errors =
         contactFormValidator.validate(form, carBrandService.knownIds(), locale);
 
@@ -131,7 +142,7 @@ public class HomeController {
       }
       return saveSucceededRedirect(sessionId);
     } catch (SubmissionNotFoundException e) {
-      Map<String, Object> model = buildPageModel(form, carBrands, locale);
+      Map<String, Object> model = buildPageModel(form, carBrands, locale, sessionId);
       model.put("errorSummary", uiMessages.get("error.summary.updateFailed", locale));
       return homeHtmlResponse(sessionId, model, langCookie);
     }
@@ -144,10 +155,22 @@ public class HomeController {
       Map<String, String> errors,
       Locale locale,
       Optional<String> langCookie) {
-    Map<String, Object> model = buildPageModel(form, carBrands, locale);
+    Map<String, Object> model = buildPageModel(form, carBrands, locale, sessionId);
     model.put("errors", errors);
     model.put("errorSummary", uiMessages.get("error.summary.validation", locale));
     return homeHtmlResponse(sessionId, model, langCookie);
+  }
+
+  private HttpResponse<?> csrfFailedResponse(
+      String sessionId, List<CarBrand> carBrands, Locale locale, Optional<String> langCookie) {
+    ContactForm form = new ContactForm();
+    Map<String, Object> model = buildPageModel(form, carBrands, locale, sessionId);
+    model.put("errorSummary", uiMessages.get("error.summary.csrf", locale));
+    MutableHttpResponse<?> response = HttpResponse.ok(new ModelAndView<>("home", model));
+    response.status(HttpStatus.FORBIDDEN);
+    response.cookie(sessionCookies.sessionCookie(sessionId));
+    applyDefaultLanguageCookie(response, langCookie);
+    return response;
   }
 
   private HttpResponse<?> homeHtmlResponse(
@@ -179,11 +202,12 @@ public class HomeController {
   }
 
   private Map<String, Object> buildPageModel(
-      ContactForm form, List<CarBrand> carBrands, Locale locale) {
+      ContactForm form, List<CarBrand> carBrands, Locale locale, String sessionId) {
     Map<String, Object> model = new HashMap<>();
     model.put("form", form);
     model.put("carBrands", carBrands);
     model.put("currentLang", localeCookies.currentLangCode(Optional.of(locale.getLanguage())));
+    model.put("csrfToken", csrfTokens.tokenFor(sessionId));
     return model;
   }
 }

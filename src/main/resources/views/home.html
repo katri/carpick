@@ -62,6 +62,7 @@
                    cancelDisabled=${!editMode and !formHasContent}"
           th:attr="data-edit-mode=${editMode}">
         <div class="card-body p-4">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
             <input th:if="${form.submissionId != null and !#strings.isEmpty(form.submissionId)}"
                    type="hidden" name="submissionId" th:value="${form.submissionId}">
             <div class="mb-3">

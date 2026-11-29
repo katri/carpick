@@ -84,6 +84,8 @@ The contact form stores **personal data** (name, phone) in PostgreSQL. **Logs ar
 
 Details and event list: [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md). CarPick is a teaching/demo app; a real production deployment would still need a lawful basis, retention policy, and data-subject rights processes beyond this repository.
 
+**CSRF:** `POST /save` and `POST /edit-latest` require a session-bound `csrfToken` hidden field (HMAC tied to the session id). Invalid or missing tokens return **403** with a user-facing message.
+
 ## Troubleshooting
 
 | Issue | Action |

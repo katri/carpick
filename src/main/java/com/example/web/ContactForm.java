@@ -13,6 +13,7 @@ public class ContactForm {
   private String validDrivingLicense;
 
   private String submissionId;
+  private String csrfToken;
 
   public String getFullName() {
     return fullName;
@@ -52,6 +53,14 @@ public class ContactForm {
 
   public void setSubmissionId(String submissionId) {
     this.submissionId = submissionId;
+  }
+
+  public String getCsrfToken() {
+    return csrfToken;
+  }
+
+  public void setCsrfToken(String csrfToken) {
+    this.csrfToken = csrfToken;
   }
 
   public Long resolvedSubmissionId() {

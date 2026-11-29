@@ -64,7 +64,7 @@ On plan; no meaningful overrun. Commits span ~5 calendar days because work was d
 ## Known limitations
 
 - Session cookie only (no login accounts).
-- No CSRF token (deliberate scope cut).
+- CSRF: HMAC token per session on `POST /save` and `POST /edit-latest` (`CsrfTokens`, hidden `csrfToken` field).
 - Catalog changes via Flyway, not admin UI.
 - UI and seeded catalog: **Estonian + English** only.
 
