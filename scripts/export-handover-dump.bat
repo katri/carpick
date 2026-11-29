@@ -19,5 +19,4 @@ if %SIZE% LSS 100 (
 )
 
 echo Done. Size: %SIZE% bytes
-echo Include handover\database\carpick-handover.sql in your submission ZIP.
 exit /b 0

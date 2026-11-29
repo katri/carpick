@@ -17,4 +17,3 @@ if [[ ! -s "$OUT_FILE" ]]; then
 fi
 
 echo "Done. Size: $(wc -c < "$OUT_FILE") bytes"
-echo "Include handover/database/carpick-handover.sql in your submission ZIP."

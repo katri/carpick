@@ -2,135 +2,68 @@
 
 Micronaut contact form with car brand interests, session-scoped submissions, and Estonian/English UI.
 
+More detail: [PROJECT_NOTES.md](PROJECT_NOTES.md) (architecture, data model, time estimate).
+
 ## Requirements
 
-- Docker (Compose) for the recommended full stack
-- **JDK 17+** and the Gradle wrapper (`gradlew` / `gradlew.bat`) for tests and optional host-side `run`
+- **JDK 17+** and the Gradle wrapper (`gradlew` / `gradlew.bat`)
+- **Docker** (recommended for running app + PostgreSQL)
 
-Optional: copy [`gradle-local.properties.example`](gradle-local.properties.example) to `gradle-local.properties` (gitignored) for a machine-specific JDK path or **Windows corporate TLS** (`Windows-ROOT`). The Gradle wrapper loads that file before startup; shared `gradle.properties` stays portable for Linux, macOS, and CI.
+On Windows behind corporate TLS, copy [`gradle-local.properties.example`](gradle-local.properties.example) to `gradle-local.properties` if Gradle cannot download dependencies.
 
-## Run everything in Docker (recommended)
-
-Build the JAR on the host, then the image only copies it (avoids TLS and Gradle cache issues inside Docker).
-
-**Windows (PowerShell):**
+## Run (Docker)
 
 ```powershell
 .\gradlew.bat prepareDocker
 docker compose up --build -d
 ```
 
-**Linux / macOS:**
+Open http://localhost:8080. Flyway runs migrations on startup.
 
-```bash
-./gradlew prepareDocker
-docker compose up --build -d
-```
+Stop: `docker compose down` (add `-v` to reset the database volume).
 
-Open http://localhost:8080. Flyway migrates on startup.
-
-Detached mode: `docker compose up --build -d` then `docker compose logs -f app`.
-
-Stop: `docker compose down`
-
-Use `docker compose down -v` to remove the database volume.
-
-Inside Compose, the app uses `CARPICK_DB_HOST=postgres` (the service name). JDBC defaults for a host-run app still use `localhost` (see below).
-
-## Tests (host)
-
-Does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mode.
-
-```bash
-./gradlew clean check
-```
-
-(Windows: `.\gradlew.bat clean check`.)
-
-**Coverage:** `check` enforces **≥ 80% branch and line** coverage (JaCoCo). Open the HTML report after a successful run:
-
-`build/reports/jacoco/test/html/index.html`
-
-See [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md) for handover details.
-
-## Troubleshooting
-
-**Port 8080 already in use** — Stop `gradlew run`, an IDE run, or an existing `carpick` app container. Only one process can bind `:8080`.
-
-**Two Postgres containers** (`db` and `postgres`) — Old compose project left running. Stop extras:
+## Tests
 
 ```powershell
-docker compose down
-docker ps -a
+.\gradlew.bat clean check
 ```
 
-Remove old stacks or rename services so only one Postgres publishes `5432`.
+Tests use in-memory H2; Docker is not required. `check` enforces **≥ 80%** JaCoCo branch and line coverage. Report: `build/reports/jacoco/test/html/index.html`.
 
-**Docker build: JAR not found** — Run `prepareDocker` on the host (`./gradlew prepareDocker` or `.\gradlew.bat prepareDocker`) before `docker compose build`.
+## Run app on host (optional)
 
-**`./gradlew`: Permission denied (Linux/macOS)** — Run `chmod +x gradlew` once, or ensure the wrapper was checked out with the executable bit (the repo sets this in Git).
-
-**Gradle HTTPS / certificate errors on Windows** — Copy `gradle-local.properties.example` to `gradle-local.properties` and uncomment `systemProp.javax.net.ssl.trustStoreType=Windows-ROOT`.
-
-## Optional: app on host, Postgres in Docker
-
-Useful for IDE debugging with the same database:
-
-```bash
+```powershell
 docker compose up -d postgres
-./gradlew run
-```
-
-(Windows: `.\gradlew.bat run`.)
-
-| Variable | Default (host → published port) |
-|----------|----------------------------------|
-| `CARPICK_DB_HOST` | `localhost` |
-| `CARPICK_DB_PORT` | `5432` |
-| `CARPICK_DB_NAME` | `carpick` |
-| `CARPICK_DB_USER` | `carpick` |
-| `CARPICK_DB_PASSWORD` | `carpick` |
-
-## Production profile
-
-`docker-compose.yml` and JDBC defaults in `application.properties` are **local development only**. Production must set `MICRONAUT_ENVIRONMENTS=prod`, terminate TLS at the proxy, and provide database credentials plus `CARPICK_SESSION_SECRET` (no dev fallbacks in `application-prod.properties`).
-
-See [docs/PRODUCTION.md](docs/PRODUCTION.md) for required variables, secret generation, rotation, and logging guidance.
-
-Example (host run behind HTTPS, with Postgres already configured):
-
-```powershell
-$env:MICRONAUT_ENVIRONMENTS = "prod"
-$env:CARPICK_SESSION_SECRET = "<generated-secret>"
-$env:CARPICK_DB_HOST = "localhost"
-$env:CARPICK_DB_PORT = "5432"
-$env:CARPICK_DB_NAME = "carpick"
-$env:CARPICK_DB_USER = "carpick"
-$env:CARPICK_DB_PASSWORD = "<strong-password>"
 .\gradlew.bat run
 ```
 
-Generate a session secret: `openssl rand -hex 32` (details in [docs/PRODUCTION.md](docs/PRODUCTION.md)).
+JDBC defaults: `localhost:5432`, database `carpick`, user/password `carpick` (override with `CARPICK_DB_*`).
 
-### Migrations
+## Production profile
 
-See `src/main/resources/db/migration/README.md`.
+See [docs/PRODUCTION.md](docs/PRODUCTION.md). Local `docker-compose.yml` and default `application.properties` are for development only.
 
-### Database handover dump (schema + sample submissions)
+## Database
 
-After you have the demo rows you want in Docker Postgres:
+- Schema and catalog seeds: Flyway under `src/main/resources/db/migration/` ([migration README](src/main/resources/db/migration/README.md)).
+- Full PostgreSQL export (structure, seeds, submission rows):
 
-```powershell
-.\scripts\export-handover-dump.bat
-```
+  ```powershell
+  .\scripts\export-handover-dump.bat
+  ```
 
-Produces `handover/database/carpick-handover.sql`. Restore and migration vs dump explained in [docs/DATABASE_HANDOVER.md](docs/DATABASE_HANDOVER.md).
+  Output: `handover/database/carpick-handover.sql`. Export and restore: [docs/DATABASE_HANDOVER.md](docs/DATABASE_HANDOVER.md).
 
-## Configuration summary
+## Usage
 
-| How you run | Database host | `carpick.cookies.secure` (default) |
-|-------------|---------------|-------------------------------------|
-| `docker compose up` (app service) | `postgres` | `false` (HTTP to container) |
-| `gradlew run` + Compose Postgres | `localhost` | `false` |
-| `prod` profile | **required** env (no defaults) | `true` |
-| tests | in-memory H2 | `false` |
+1. Open `/`, fill all fields, choose car brands (nested list), save.
+2. Same browser session: use **Edit latest** / save again to change data; validation runs on every save.
+3. Language: drop-down (Estonian / English) sets `CARPICK_LANG` cookie.
+
+## Troubleshooting
+
+| Issue | Action |
+|-------|--------|
+| Port **8080** in use | Stop other `carpick` / `gradlew run` / Compose app service |
+| Docker build: **JAR not found** | Run `.\gradlew.bat prepareDocker` first |
+| **`gradlew` not executable** (Linux/macOS) | `chmod +x gradlew` |

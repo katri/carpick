@@ -1,6 +1,6 @@
 # Database handover
 
-## Flyway provides (source of truth for schema + catalog)
+## Flyway (schema + catalog)
 
 | Migration | Purpose |
 |-----------|---------|
@@ -11,34 +11,26 @@
 
 On a **new** database, starting the app runs Flyway and creates schema + reference data. **No contact submissions** are in migrations — those come from the form or from restoring a dump.
 
-## Handover dump contains
+## Dump file
 
 `handover/database/carpick-handover.sql` is a **PostgreSQL plain-SQL snapshot** of database `carpick`, including:
 
 - Schema and Flyway history (as of export time)
 - Car catalog (same as after V1–V4)
-- **Sample `contact_submission` / `contact_interest` rows** (synthetic demo data for reviewers)
+- `contact_submission` / `contact_interest` rows present in the database at export time
 
-Timestamps in the dump are stored as the app writes them (UTC wall time in `TIMESTAMP` columns).
-
-**PostgreSQL version:** use the same major version as in `docker-compose.yml` (16) for restore.
+Use PostgreSQL **16** (same major version as `docker-compose.yml`) when restoring.
 
 ---
 
-## Create or refresh the dump (after you have the data you want)
+## Create or refresh the dump
 
-Ensure Compose Postgres is running and contains the rows you want to ship.
+Compose Postgres must be running and contain the data you want in the file.
 
-**Windows (recommended — works without PowerShell script signing):**
+**Windows:**
 
 ```powershell
 .\scripts\export-handover-dump.bat
-```
-
-**Windows (PowerShell)** — if execution policy blocks `.ps1`, either use the `.bat` above or:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\export-handover-dump.ps1
 ```
 
 **Linux / macOS:**
@@ -51,16 +43,14 @@ Output: `handover/database/carpick-handover.sql`
 
 ---
 
-## Restore the dump (empty or reset database)
+## Restore
 
-### Option A — wipe Compose volume and restore
+### Option A — reset volume and restore dump
 
 ```powershell
 docker compose down -v
 docker compose up -d postgres
 ```
-
-Wait until Postgres is healthy, then:
 
 **Windows:**
 
@@ -74,32 +64,30 @@ Get-Content handover\database\carpick-handover.sql | docker compose exec -T post
 docker compose exec -T postgres psql -U carpick -d carpick < handover/database/carpick-handover.sql
 ```
 
-Start the app when ready:
-
 ```powershell
 docker compose up -d app
 ```
 
-### Option B — new empty DB, migrations only (no demo submissions)
+### Option B — migrations only (empty submissions)
 
 ```powershell
 docker compose down -v
 docker compose up -d
 ```
 
-Flyway applies V1–V4 on app startup; catalog exists, submissions table is empty until someone uses the form.
+Flyway applies V1–V4 on startup; catalog exists, submissions stay empty until the form is used.
 
 ---
 
 ## After a new Flyway migration (V5+)
 
-1. Deploy the app so Flyway runs on each environment.
-2. Do **not** edit old migration files.
-3. Regenerate the handover dump only if the assignment needs an updated snapshot that includes V5+ schema/data.
+1. Deploy the app so Flyway runs.
+2. Do not edit old migration files.
+3. Re-run the export script if the snapshot should include new schema or data.
 
 ---
 
-## Verify submissions after restore
+## Check submissions after restore
 
 ```powershell
 docker compose exec postgres psql -U carpick -d carpick -c "SELECT id, session_id, full_name, phone FROM contact_submission ORDER BY id;"

@@ -24,7 +24,6 @@ try {
     }
 
     Write-Host "Done. Size: $((Get-Item $OutFile).Length) bytes"
-    Write-Host "Include handover\database\carpick-handover.sql in your submission ZIP."
 }
 finally {
     Pop-Location
