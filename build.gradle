@@ -34,6 +34,7 @@ dependencies {
     runtimeOnly("org.webjars:bootstrap:5.3.8")
     testImplementation("io.micronaut:micronaut-http-client")
     testImplementation("io.micronaut.test:micronaut-test-junit5")
+    testImplementation("com.microsoft.playwright:playwright:1.49.0")
     testImplementation("ch.qos.logback:logback-classic")
     testRuntimeOnly("com.h2database:h2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -73,8 +74,21 @@ micronaut {
     }
 }
 
+tasks.register("playwrightInstall", JavaExec) {
+    group = "verification"
+    description = "Download bundled Chromium (optional; needed on CI — local Windows uses Edge/Chrome)."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.microsoft.playwright.CLI"
+    args("install", "chromium")
+}
+
 tasks.named("test") {
     useJUnitPlatform()
+    if ("true".equalsIgnoreCase(System.getenv("CI"))) {
+        dependsOn(tasks.named("playwrightInstall"))
+    } else {
+        environment "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1"
+    }
     environment "MICRONAUT_ENVIRONMENTS", "test"
     systemProperty "micronaut.environments", "test"
     finalizedBy(tasks.named("jacocoTestReport"))

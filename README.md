@@ -47,7 +47,7 @@ Run the full verification suite (format check, tests, JaCoCo **≥ 80%** branch 
 .\gradlew.bat clean check
 ```
 
-Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Docker is not required.
+Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Docker is not required. One Playwright e2e test covers submit → edit-latest → reload; locally it uses installed Edge/Chrome (no browser download). CI runs `playwrightInstall` for bundled Chromium.
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `./gradlew check` on GitHub (Spotless, tests, JaCoCo; Gradle cache + retries only for transient dependency/Maven Central errors). Locally, use `clean check` for a full reset. Measured coverage: [docs/TEST_COVERAGE.md](docs/TEST_COVERAGE.md).
 

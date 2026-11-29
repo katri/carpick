@@ -8,6 +8,16 @@
 
 Same command as CI (see `.github/workflows/ci.yml`). H2 in-memory database; Docker not required.
 
+**Playwright e2e (one test):** On local Windows/macOS, the test drives **installed Edge or Chrome** (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`), so `playwrightInstall` is not run. Override with `CARPICK_E2E_BROWSER_CHANNEL` (e.g. `chrome`). On **CI** (`CI=true`), Gradle runs `playwrightInstall` to download bundled Chromium.
+
+Run only the e2e test:
+
+```bat
+.\gradlew.bat test --tests "com.example.e2e.ContactFormHappyPathE2eTest"
+```
+
+In PowerShell, use the `.\` prefix: `.\gradlew.bat`, not bare `gradlew.bat`.
+
 ## Policy
 
 | Metric | Minimum (enforced in `build.gradle`) |
