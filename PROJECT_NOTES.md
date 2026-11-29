@@ -71,6 +71,12 @@ On plan; no meaningful overrun. Commits span ~5 calendar days because work was d
 
 ---
 
+## Assignment mockup vs implementation
+
+See [docs/ASSIGNMENT_MOCKUP.md](docs/ASSIGNMENT_MOCKUP.md) for a submission-oriented comparison with the exercise’s sample `index.html` wireframe.
+
+---
+
 ## Feedback on the task
 
 Good end-to-end practice: hierarchy in SQL, validation, session edits, and extras (i18n, Docker, coverage) resemble real delivery work. Main difficulty: Thymeleaf + Micronaut views details (e.g. valid `th:with` syntax) and keeping ≥80% coverage without faking JDBC tests.

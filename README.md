@@ -2,7 +2,7 @@
 
 Micronaut contact form with car brand interests, session-scoped submissions, and Estonian/English UI.
 
-More detail: [PROJECT_NOTES.md](PROJECT_NOTES.md) (architecture, data model, time estimate). Business audit events: [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md).
+More detail: [PROJECT_NOTES.md](PROJECT_NOTES.md) (architecture, data model, time estimate). Assignment wireframe vs implementation: [docs/ASSIGNMENT_MOCKUP.md](docs/ASSIGNMENT_MOCKUP.md). Business audit events: [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md).
 
 ## Requirements
 
