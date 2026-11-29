@@ -27,6 +27,19 @@ In PowerShell, use the `.\` prefix: `.\gradlew.bat`, not bare `gradlew.bat`.
 
 HTML report: `build/reports/jacoco/test/html/index.html`
 
+## Classes in scope
+
+JaCoCo counts `com.example` **main** bytecode after these excludes (`build.gradle`):
+
+| Excluded | Reason |
+|----------|--------|
+| `Application*.class` | Bootstrap entrypoint |
+| `*$[0-9]*.class` | Numbered synthetic / anonymous inners (`$1`, `$12`, …) |
+| `*$$*.class` | Lambda holder classes |
+| `*$Definition*`, `*$Intercepted*`, `*$Introspection*` | Micronaut framework-generated |
+
+**Named** nested types (e.g. `ContactSubmissionRepository$SubmissionHeader`) stay in scope so coverage totals reflect real application logic.
+
 ## Verified (example)
 
 After a successful `clean check`, JaCoCo totals for the filtered project classes (see `build.gradle`) were:
@@ -36,4 +49,4 @@ After a successful `clean check`, JaCoCo totals for the filtered project classes
 | Line   | **95%** (27 missed / 528 lines) | Yes |
 | Branch | **86%** (28 missed / 202 branches) | Yes |
 
-Recorded: 2026-11-29. Re-run `clean check` before handover and update this table if numbers change.
+Recorded: 2026-11-29 (broad `**/$*` inner-class exclude tightened — re-run `clean check` and refresh this table).

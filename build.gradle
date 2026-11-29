@@ -98,11 +98,17 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+// Include named nested types (e.g. records under repositories). Exclude only bootstrap,
+// numbered compiler synthetics ($1, $2), lambda holders ($$…), and Micronaut-generated beans.
 def jacocoClassFilter = { classDirs ->
     files(classDirs.files.collect {
         fileTree(dir: it, exclude: [
-                "com/example/**/\$*",
-                "com/example/Application*.class"
+                "com/example/Application*.class",
+                "com/example/**/\$[0-9]*.class",
+                "com/example/**/\$\$*.class",
+                "com/example/**/\$Definition*.class",
+                "com/example/**/\$Intercepted*.class",
+                "com/example/**/\$Introspection*.class"
         ])
     })
 }
