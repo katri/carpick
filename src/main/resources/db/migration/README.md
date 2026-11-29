@@ -28,3 +28,7 @@ The UI language cookie (`CARPICK_LANG`, default `et`) selects the catalog locale
 Fallback defaults to `en` (`carpick.catalog.fallback-locale`). UI strings live in `messages_et.properties` / `messages.properties` (Estonian) and `messages_en.properties`. Thymeleaf locale is resolved by `CarpickLocaleResolver` from the `CARPICK_LANG` cookie (`et` / `en`).
 
 All rows in `car_brand` appear in the catalog; validation uses the same id set (`findAllIds`).
+
+## Handover snapshot (schema + demo submissions)
+
+Migrations do **not** include test contact rows. For a full PostgreSQL export (catalog + sample submissions), see [docs/DATABASE_HANDOVER.md](../../../../../docs/DATABASE_HANDOVER.md) and run `scripts/export-handover-dump.bat` (Windows) or `scripts/export-handover-dump.sh` (Linux/macOS).

@@ -108,6 +108,16 @@ For a container deployment, set `MICRONAUT_ENVIRONMENTS=prod` in the app service
 
 See `src/main/resources/db/migration/README.md`.
 
+### Database handover dump (schema + sample submissions)
+
+After you have the demo rows you want in Docker Postgres:
+
+```powershell
+.\scripts\export-handover-dump.bat
+```
+
+Produces `handover/database/carpick-handover.sql`. Restore and migration vs dump explained in [docs/DATABASE_HANDOVER.md](docs/DATABASE_HANDOVER.md).
+
 ## Configuration summary
 
 | How you run | Database host | `carpick.cookies.secure` (default) |
