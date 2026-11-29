@@ -14,6 +14,8 @@ public class ContactFormValidator {
 
     private static final int MIN_PHONE_DIGITS = 5;
     private static final int MAX_PHONE_DIGITS = 15;
+    static final int MAX_FULL_NAME_LENGTH = 255;
+    private static final String POSITIVE_ID_PATTERN = "[1-9][0-9]*";
 
     private final UiMessages uiMessages;
 
@@ -26,6 +28,8 @@ public class ContactFormValidator {
 
         if (form.getFullName() == null || form.getFullName().isBlank()) {
             errors.put("fullName", uiMessages.get("validation.fullName.required", locale));
+        } else if (form.getFullName().length() > MAX_FULL_NAME_LENGTH) {
+            errors.put("fullName", uiMessages.get("validation.fullName.tooLong", locale));
         }
         if (form.getPhone() == null || form.getPhone().isBlank()) {
             errors.put("phone", uiMessages.get("validation.phone.required", locale));
@@ -40,8 +44,14 @@ public class ContactFormValidator {
         List<Long> brandIds = form.getCarBrandIds();
         if (brandIds == null || brandIds.isEmpty()) {
             errors.put("carBrandIds", uiMessages.get("validation.carBrandIds.required", locale));
+        } else if (hasDuplicateBrandIds(brandIds)) {
+            errors.put("carBrandIds", uiMessages.get("validation.carBrandIds.duplicate", locale));
         } else if (!validBrandIds.containsAll(brandIds)) {
             errors.put("carBrandIds", uiMessages.get("validation.carBrandIds.invalid", locale));
+        }
+        String submissionId = form.getSubmissionId();
+        if (submissionId != null && !submissionId.isBlank() && !isValidSubmissionId(submissionId)) {
+            errors.put("submissionId", uiMessages.get("validation.submissionId.invalid", locale));
         }
         String licence = form.getValidDrivingLicense();
         if (licence == null || licence.isBlank()) {
@@ -116,5 +126,13 @@ public class ContactFormValidator {
         }
 
         return true;
+    }
+
+    static boolean isValidSubmissionId(String raw) {
+        return raw.trim().matches(POSITIVE_ID_PATTERN);
+    }
+
+    private static boolean hasDuplicateBrandIds(List<Long> brandIds) {
+        return brandIds.stream().distinct().count() != brandIds.size();
     }
 }

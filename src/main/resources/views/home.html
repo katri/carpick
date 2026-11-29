@@ -45,6 +45,11 @@
     </header>
 
     <div th:if="${errorSummary}" class="alert alert-danger" role="alert" th:text="${errorSummary}"></div>
+    <p th:if="${errors != null and errors.containsKey('submissionId')}"
+       id="submissionId-error"
+       class="text-danger mb-3"
+       role="alert"
+       th:text="${errors['submissionId']}"></p>
     <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
     <div th:if="${infoMessage}" class="alert alert-info" role="status" th:text="${infoMessage}"></div>
 

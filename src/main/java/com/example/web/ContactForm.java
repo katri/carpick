@@ -59,6 +59,13 @@ public class ContactForm {
         if (submissionId == null || submissionId.isBlank()) {
             return null;
         }
-        return Long.parseLong(submissionId);
+        if (!ContactFormValidator.isValidSubmissionId(submissionId)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(submissionId.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

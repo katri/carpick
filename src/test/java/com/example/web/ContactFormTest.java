@@ -35,6 +35,15 @@ class ContactFormTest {
     }
 
     @Test
+    void resolvedSubmissionIdRejectsInvalidValue() {
+        ContactForm form = new ContactForm();
+        form.setSubmissionId("abc");
+        assertNull(form.resolvedSubmissionId());
+        form.setSubmissionId("0");
+        assertNull(form.resolvedSubmissionId());
+    }
+
+    @Test
     void keepsProvidedCarBrandIds() {
         ContactForm form = new ContactForm();
 

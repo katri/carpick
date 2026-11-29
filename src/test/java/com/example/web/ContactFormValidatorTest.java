@@ -116,6 +116,45 @@ class ContactFormValidatorTest {
     }
 
     @Test
+    void duplicateCarBrandIdFails() {
+        ContactForm form = validForm();
+        form.setCarBrandIds(List.of(15L, 15L));
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("carBrandIds"));
+    }
+
+    @Test
+    void fullNameOver255CharactersFails() {
+        ContactForm form = validForm();
+        form.setFullName("x".repeat(ContactFormValidator.MAX_FULL_NAME_LENGTH + 1));
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("fullName"));
+    }
+
+    @Test
+    void invalidSubmissionIdFails() {
+        ContactForm form = validForm();
+        form.setSubmissionId("not-a-number");
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("submissionId"));
+    }
+
+    @Test
+    void blankSubmissionIdIsAllowed() {
+        ContactForm form = validForm();
+        form.setSubmissionId("   ");
+        assertTrue(validator.validate(form, Set.of(15L), ET).isEmpty());
+    }
+
+    @Test
+    void zeroSubmissionIdFails() {
+        ContactForm form = validForm();
+        form.setSubmissionId("0");
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("submissionId"));
+    }
+
+    @Test
     void applyToFormCopiesSavedValues() {
         ContactForm form = new ContactForm();
         ContactSubmission saved = new ContactSubmission(
