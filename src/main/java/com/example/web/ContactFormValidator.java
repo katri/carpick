@@ -12,6 +12,9 @@ import java.util.Set;
 @Singleton
 public class ContactFormValidator {
 
+    private static final int MIN_PHONE_DIGITS = 5;
+    private static final int MAX_PHONE_DIGITS = 15;
+
     private final UiMessages uiMessages;
 
     public ContactFormValidator(UiMessages uiMessages) {
@@ -26,6 +29,13 @@ public class ContactFormValidator {
         }
         if (form.getPhone() == null || form.getPhone().isBlank()) {
             errors.put("phone", uiMessages.get("validation.phone.required", locale));
+        } else {
+            String normalized = normalizePhone(form.getPhone());
+            if (!isValidNormalizedPhone(normalized)) {
+                errors.put("phone", uiMessages.get("validation.phone.invalid", locale));
+            } else {
+                form.setPhone(normalized);
+            }
         }
         List<Long> brandIds = form.getCarBrandIds();
         if (brandIds == null || brandIds.isEmpty()) {
@@ -48,5 +58,65 @@ public class ContactFormValidator {
         form.setValidDrivingLicense(submission.validDrivingLicense() ? "true" : "false");
         form.setCarBrandIds(submission.carBrandIds());
         form.setSubmissionId(Long.toString(submission.id()));
+    }
+
+    static String normalizePhone(String raw) {
+        if (raw == null) {
+            return "";
+        }
+
+        String trimmed = raw.trim();
+        StringBuilder normalized = new StringBuilder(trimmed.length());
+
+        for (int i = 0; i < trimmed.length(); i++) {
+            char character = trimmed.charAt(i);
+            if (Character.isDigit(character)) {
+                normalized.append(character);
+            } else if (character == '+' && normalized.isEmpty()) {
+                normalized.append(character);
+            } else if (isIgnorableSeparator(character)) {
+                continue;
+            } else {
+                return null;
+            }
+        }
+
+        return normalized.toString();
+    }
+
+    private static boolean isIgnorableSeparator(char character) {
+        return character == ' '
+                || character == '-'
+                || character == '('
+                || character == ')'
+                || character == '.';
+    }
+
+    private static boolean isValidNormalizedPhone(String normalized) {
+        if (normalized == null || normalized.isEmpty()) {
+            return false;
+        }
+
+        String digits;
+        if (normalized.charAt(0) == '+') {
+            if (normalized.length() == 1) {
+                return false;
+            }
+            digits = normalized.substring(1);
+        } else {
+            digits = normalized;
+        }
+
+        if (digits.length() < MIN_PHONE_DIGITS || digits.length() > MAX_PHONE_DIGITS) {
+            return false;
+        }
+
+        for (int i = 0; i < digits.length(); i++) {
+            if (!Character.isDigit(digits.charAt(i))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

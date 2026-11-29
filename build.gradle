@@ -72,6 +72,8 @@ micronaut {
 
 tasks.named("test") {
     useJUnitPlatform()
+    environment "MICRONAUT_ENVIRONMENTS", "test"
+    systemProperty "micronaut.environments", "test"
     finalizedBy(tasks.named("jacocoTestReport"))
 }
 

@@ -2,6 +2,7 @@ package com.example.web;
 
 import com.example.domain.ContactSubmission;
 import com.example.service.ContactService;
+import io.micronaut.context.ApplicationContext;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -13,6 +14,8 @@ import io.micronaut.http.cookie.Cookie;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,6 +30,9 @@ class HomeControllerTest {
 
     @Inject
     ContactService contactService;
+
+    @Inject
+    ApplicationContext applicationContext;
 
     @Test
     void getHomeInEnglishWhenLanguageCookieSet() {
@@ -111,12 +117,12 @@ class HomeControllerTest {
                 .get(SessionCookies.NAME);
 
         client.toBlocking().exchange(
-                HttpRequest.POST("/save", "fullName=A&phone=1&carBrandIds=15&validDrivingLicense=true")
+                HttpRequest.POST("/save", "fullName=A&phone=5551001&carBrandIds=15&validDrivingLicense=true")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .cookie(sessionA),
                 String.class
         );
-        long id = contactService.findLatestBySession(sessionA.getValue()).orElseThrow().id();
+        long id = contactService.findLatestBySession(sessionId(sessionA)).orElseThrow().id();
 
         Cookie sessionB = client.toBlocking()
                 .exchange(HttpRequest.GET("/"), String.class)
@@ -127,7 +133,7 @@ class HomeControllerTest {
                 HttpRequest.POST(
                         "/save",
                         "submissionId=" + id
-                                + "&fullName=Hacker&phone=9&carBrandIds=15&validDrivingLicense=true"
+                                + "&fullName=Hacker&phone=5551009&carBrandIds=15&validDrivingLicense=true"
                 )
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .cookie(sessionB),
@@ -158,7 +164,7 @@ class HomeControllerTest {
         HttpResponse<String> getResponse = client.toBlocking().exchange(HttpRequest.GET("/"), String.class);
         Cookie session = getResponse.getCookies().get(SessionCookies.NAME);
 
-        String body = "fullName=Karl+Test&phone=555&carBrandIds=15&carBrandIds=16&validDrivingLicense=true";
+        String body = "fullName=Karl+Test&phone=5551234&carBrandIds=15&carBrandIds=16&validDrivingLicense=true";
         HttpRequest<?> save = HttpRequest.POST("/save", body)
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .cookie(session);
@@ -170,7 +176,7 @@ class HomeControllerTest {
         assertFalse(again.body().contains("Karl Test"));
         assertEquals(
                 "Karl Test",
-                contactService.findLatestBySession(session.getValue()).orElseThrow().fullName()
+                contactService.findLatestBySession(sessionId(session)).orElseThrow().fullName()
         );
     }
 
@@ -181,7 +187,7 @@ class HomeControllerTest {
                 .getCookies()
                 .get(SessionCookies.NAME);
 
-        String first = "fullName=First&phone=1&carBrandIds=15&validDrivingLicense=true";
+        String first = "fullName=First&phone=5551001&carBrandIds=15&validDrivingLicense=true";
         client.toBlocking().exchange(
                 HttpRequest.POST("/save", first)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -189,7 +195,7 @@ class HomeControllerTest {
                 String.class
         );
 
-        String second = "fullName=Second&phone=2&carBrandIds=16&validDrivingLicense=true";
+        String second = "fullName=Second&phone=5552002&carBrandIds=16&validDrivingLicense=true";
         client.toBlocking().exchange(
                 HttpRequest.POST("/save", second)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -199,7 +205,7 @@ class HomeControllerTest {
 
         assertEquals(
                 "Second",
-                contactService.findLatestBySession(session.getValue()).orElseThrow().fullName()
+                contactService.findLatestBySession(sessionId(session)).orElseThrow().fullName()
         );
     }
 
@@ -210,7 +216,7 @@ class HomeControllerTest {
                 .getCookies()
                 .get(SessionCookies.NAME);
 
-        String body = "fullName=Edit+Me&phone=555&carBrandIds=15&validDrivingLicense=true";
+        String body = "fullName=Edit+Me&phone=5550100&carBrandIds=15&validDrivingLicense=true";
         client.toBlocking().exchange(
                 HttpRequest.POST("/save", body)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -242,13 +248,13 @@ class HomeControllerTest {
                 .get(SessionCookies.NAME);
 
         client.toBlocking().exchange(
-                HttpRequest.POST("/save", "fullName=Before&phone=1&carBrandIds=15&validDrivingLicense=true")
+                HttpRequest.POST("/save", "fullName=Before&phone=5553001&carBrandIds=15&validDrivingLicense=true")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .cookie(session),
                 String.class
         );
 
-        long idBefore = contactService.findLatestBySession(session.getValue()).orElseThrow().id();
+        long idBefore = contactService.findLatestBySession(sessionId(session)).orElseThrow().id();
 
         client.toBlocking().exchange(
                 HttpRequest.POST("/edit-latest", "")
@@ -261,14 +267,14 @@ class HomeControllerTest {
                 HttpRequest.POST(
                         "/save",
                         "submissionId=" + idBefore
-                                + "&fullName=After&phone=2&carBrandIds=16&validDrivingLicense=false"
+                                + "&fullName=After&phone=5554002&carBrandIds=16&validDrivingLicense=false"
                 )
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .cookie(session),
                 String.class
         );
 
-        ContactSubmission latest = contactService.findLatestBySession(session.getValue()).orElseThrow();
+        ContactSubmission latest = contactService.findLatestBySession(sessionId(session)).orElseThrow();
         assertEquals(idBefore, latest.id());
         assertEquals("After", latest.fullName());
         assertFalse(latest.validDrivingLicense());
@@ -336,7 +342,7 @@ class HomeControllerTest {
         HttpResponse<String> homeAfterSave = homeHtmlAfterSave(session, saveResponse);
         assertFalse(homeAfterSave.body().contains("Peeter Ei"));
 
-        var saved = contactService.findLatestBySession(session.getValue()).orElseThrow();
+        var saved = contactService.findLatestBySession(sessionId(session)).orElseThrow();
         assertEquals("Peeter Ei", saved.fullName());
         assertFalse(saved.validDrivingLicense());
 
@@ -345,6 +351,12 @@ class HomeControllerTest {
                 String.class
         );
         assertFalse(reload.body().contains("Peeter Ei"));
+    }
+
+    private String sessionId(Cookie cookie) {
+        return applicationContext.getBean(SessionCookies.class).resolveOrCreate(
+                Optional.of(cookie.getValue())
+        );
     }
 
     private void assertSuccessfulSaveResponse(Cookie session, HttpResponse<String> saveResponse) {
@@ -365,7 +377,7 @@ class HomeControllerTest {
                 .get(SessionCookies.NAME);
 
         HttpResponse<String> saveResponse = client.toBlocking().exchange(
-                HttpRequest.POST("/save", "fullName=Flash&phone=1&carBrandIds=15&validDrivingLicense=true")
+                HttpRequest.POST("/save", "fullName=Flash&phone=5555001&carBrandIds=15&validDrivingLicense=true")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .cookie(session),
                 String.class

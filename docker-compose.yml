@@ -24,6 +24,8 @@ services:
       - "8080:8080"
     environment:
       TZ: Europe/Tallinn
+      # Local compose only; production must set a unique secret.
+      CARPICK_SESSION_SECRET: carpick-local-development-session-secret-change-me
       CARPICK_DB_HOST: postgres
       CARPICK_DB_PORT: "5432"
       CARPICK_DB_NAME: carpick

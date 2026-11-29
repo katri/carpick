@@ -27,6 +27,43 @@ class ContactFormValidatorTest {
     void validFormHasNoErrors() {
         ContactForm form = validForm();
         assertTrue(validator.validate(form, Set.of(15L, 36L), ET).isEmpty());
+        assertEquals("+3725123456", form.getPhone());
+    }
+
+    @Test
+    void phoneWithSeparatorsIsNormalizedOnSave() {
+        ContactForm form = validForm();
+        form.setPhone("+372 5123-4567");
+
+        assertTrue(validator.validate(form, Set.of(15L), ET).isEmpty());
+        assertEquals("+37251234567", form.getPhone());
+    }
+
+    @Test
+    void invalidPhoneProducesError() {
+        ContactForm form = validForm();
+        form.setPhone("not-a-phone");
+
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("phone"));
+    }
+
+    @Test
+    void acceptsFiveDigitPhone() {
+        ContactForm form = validForm();
+        form.setPhone("51234");
+
+        assertTrue(validator.validate(form, Set.of(15L), ET).isEmpty());
+        assertEquals("51234", form.getPhone());
+    }
+
+    @Test
+    void rejectsFourDigitPhone() {
+        ContactForm form = validForm();
+        form.setPhone("5123");
+
+        Map<String, String> errors = validator.validate(form, Set.of(15L), ET);
+        assertTrue(errors.containsKey("phone"));
     }
 
     @Test

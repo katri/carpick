@@ -1,45 +1,219 @@
 package com.example.web;
 
+import io.micronaut.http.cookie.Cookie;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionCookiesTest {
 
-    private final SessionCookies sessionCookies = new SessionCookies(false);
+    private static final String TEST_SECRET =
+            "test-only-session-signing-secret-32-bytes-minimum";
+
+    private static final String VALID_SESSION_ID =
+            "0123456789abcdef0123456789abcdef";
+
+    private static final long MAX_INACTIVE_SECONDS = 1800;
+
+    private final SessionCookies sessionCookies =
+            SessionCookies.forTests(false, TEST_SECRET, MAX_INACTIVE_SECONDS);
 
     @Test
-    void reusesExistingValidSessionId() {
-        String valid = "0123456789abcdef0123456789abcdef";
-        assertEquals(valid, sessionCookies.resolveOrCreate(Optional.of(valid)));
+    void signedCookieRoundTripsToOriginalSessionId() {
+        Cookie cookie = sessionCookies.sessionCookie(VALID_SESSION_ID);
+
+        assertEquals(
+                VALID_SESSION_ID,
+                sessionCookies.resolveOrCreate(
+                        Optional.of(cookie.getValue())
+                )
+        );
     }
 
     @Test
-    void createsUuidWhenCookieInvalid() {
-        String created = sessionCookies.resolveOrCreate(Optional.of("abc"));
-        assertTrue(created.matches("[a-f0-9]{32}"));
-        assertFalse(created.equals("abc"));
+    void rejectsUnsignedButWellFormedSessionId() {
+        String resolved = sessionCookies.resolveOrCreate(
+                Optional.of(VALID_SESSION_ID)
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
     }
 
     @Test
-    void createsUuidWhenMissing() {
+    void rejectsLegacyCookieWithoutExpirySegment() {
+        Cookie withExpiry = sessionCookies.sessionCookie(VALID_SESSION_ID);
+        int lastDot = withExpiry.getValue().lastIndexOf('.');
+        String legacyTwoPart = withExpiry.getValue().substring(0, lastDot);
+
+        String resolved = sessionCookies.resolveOrCreate(
+                Optional.of(legacyTwoPart)
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void rejectsCookieWithTamperedSessionId() {
+        String signedValue =
+                sessionCookies.sessionCookie(VALID_SESSION_ID).getValue();
+
+        String tamperedValue =
+                "ffffffffffffffffffffffffffffffff"
+                        + signedValue.substring(32);
+
+        String resolved = sessionCookies.resolveOrCreate(
+                Optional.of(tamperedValue)
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void rejectsCookieWithTamperedSignature() {
+        String signedValue =
+                sessionCookies.sessionCookie(VALID_SESSION_ID).getValue();
+
+        char replacement =
+                signedValue.charAt(signedValue.length() - 1) == '0'
+                        ? '1' : '0';
+
+        String tamperedValue =
+                signedValue.substring(0, signedValue.length() - 1)
+                        + replacement;
+
+        String resolved = sessionCookies.resolveOrCreate(
+                Optional.of(tamperedValue)
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void rejectsExpiredCookie() {
+        Clock start = Clock.fixed(
+                Instant.parse("2026-01-01T12:00:00Z"),
+                ZoneOffset.UTC
+        );
+        SessionCookies atStart = SessionCookies.forTests(
+                false,
+                TEST_SECRET,
+                60,
+                start
+        );
+        Cookie cookie = atStart.sessionCookie(VALID_SESSION_ID);
+
+        Clock afterExpiry = Clock.offset(start, Duration.ofSeconds(61));
+        SessionCookies after = SessionCookies.forTests(
+                false,
+                TEST_SECRET,
+                60,
+                afterExpiry
+        );
+
+        String resolved = after.resolveOrCreate(
+                Optional.of(cookie.getValue())
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void createsSessionIdWhenCookieIsMissing() {
         String created = sessionCookies.resolveOrCreate(Optional.empty());
+
         assertTrue(created.matches("[a-f0-9]{32}"));
     }
 
     @Test
-    void createsUuidWhenCookieBlank() {
-        String created = sessionCookies.resolveOrCreate(Optional.of("   "));
+    void createsSessionIdWhenCookieIsMalformed() {
+        String created = sessionCookies.resolveOrCreate(
+                Optional.of("not-a-session-cookie")
+        );
+
         assertTrue(created.matches("[a-f0-9]{32}"));
+    }
+
+    @Test
+    void differentSecretsCannotValidateEachOthersCookies() {
+        Cookie cookie =
+                sessionCookies.sessionCookie(VALID_SESSION_ID);
+
+        SessionCookies otherInstance = SessionCookies.forTests(
+                false,
+                "different-test-signing-secret-with-at-least-32-bytes",
+                MAX_INACTIVE_SECONDS
+        );
+
+        String resolved = otherInstance.resolveOrCreate(
+                Optional.of(cookie.getValue())
+        );
+
+        assertTrue(resolved.matches("[a-f0-9]{32}"));
+        assertFalse(VALID_SESSION_ID.equals(resolved));
+    }
+
+    @Test
+    void rejectsSigningSecretShorterThan32Bytes() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> SessionCookies.forTests(false, "too-short-secret", MAX_INACTIVE_SECONDS)
+        );
+    }
+
+    @Test
+    void rejectsBlankSigningSecret() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> SessionCookies.forTests(false, "   ", MAX_INACTIVE_SECONDS)
+        );
+    }
+
+    @Test
+    void sessionCookieHasExpectedSecurityAttributes() {
+        Cookie cookie =
+                sessionCookies.sessionCookie(VALID_SESSION_ID);
+
+        assertFalse(cookie.isSecure());
+        assertTrue(cookie.isHttpOnly());
+        assertEquals("/", cookie.getPath());
+        assertEquals(MAX_INACTIVE_SECONDS, cookie.getMaxAge());
+
+        assertTrue(
+                cookie.getValue().startsWith(VALID_SESSION_ID + ".")
+        );
     }
 
     @Test
     void sessionCookieHonoursSecureFlag() {
-        SessionCookies secure = new SessionCookies(true);
-        assertTrue(secure.sessionCookie("0123456789abcdef0123456789abcdef").isSecure());
+        SessionCookies secure =
+                SessionCookies.forTests(true, TEST_SECRET, MAX_INACTIVE_SECONDS);
+
+        assertTrue(
+                secure.sessionCookie(VALID_SESSION_ID).isSecure()
+        );
+    }
+
+    @Test
+    void refusesToSignMalformedSessionIds() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> sessionCookies.sessionCookie(
+                        "not-a-valid-session-id"
+                )
+        );
     }
 }
