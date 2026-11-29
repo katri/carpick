@@ -70,7 +70,7 @@ See [docs/PRODUCTION.md](docs/PRODUCTION.md). Local `docker-compose.yml` and def
   .\scripts\export-handover-dump.bat
   ```
 
-  Output: `handover/database/carpick-handover.sql`. Export and restore: [docs/DATABASE_HANDOVER.md](docs/DATABASE_HANDOVER.md).
+  Output: `handover/database/carpick-handover.sql`. Export and restore: [docs/DATABASE_HANDOVER.md](docs/DATABASE_HANDOVER.md). Any **contact rows** in that file are **fictional sample data** for demos—not real people (see handover doc).
 
 ## Usage
 
