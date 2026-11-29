@@ -1,6 +1,7 @@
 package com.example.web;
 
 import com.example.SubmissionNotFoundException;
+import com.example.audit.SubmissionAuditLog;
 import com.example.domain.CarBrand;
 import com.example.domain.ContactSubmission;
 import com.example.service.CarBrandService;
@@ -34,6 +35,7 @@ public class HomeController {
   private final SessionCookies sessionCookies;
   private final UiMessages uiMessages;
   private final LocaleCookies localeCookies;
+  private final SubmissionAuditLog submissionAuditLog;
 
   public HomeController(
       CarBrandService carBrandService,
@@ -42,7 +44,8 @@ public class HomeController {
       FlashCookies flashCookies,
       SessionCookies sessionCookies,
       UiMessages uiMessages,
-      LocaleCookies localeCookies) {
+      LocaleCookies localeCookies,
+      SubmissionAuditLog submissionAuditLog) {
     this.carBrandService = carBrandService;
     this.contactService = contactService;
     this.contactFormValidator = contactFormValidator;
@@ -50,6 +53,7 @@ public class HomeController {
     this.sessionCookies = sessionCookies;
     this.uiMessages = uiMessages;
     this.localeCookies = localeCookies;
+    this.submissionAuditLog = submissionAuditLog;
   }
 
   @Get("/")
@@ -113,6 +117,8 @@ public class HomeController {
         contactFormValidator.validate(form, carBrandService.knownIds(), locale);
 
     if (!errors.isEmpty()) {
+      submissionAuditLog.submissionValidationFailed(
+          Optional.ofNullable(form.resolvedSubmissionId()), errors.keySet());
       return validationFailedResponse(sessionId, form, carBrands, errors, locale, langCookie);
     }
 

@@ -112,18 +112,19 @@ public class ContactSubmissionRepository {
     }
   }
 
-  public void insert(
+  public long insert(
       String sessionId,
       String fullName,
       String phone,
       boolean validDrivingLicense,
       List<Long> carBrandIds) {
-    transactionalWrite(
+    return transactionalWriteReturning(
         connection -> {
           Instant now = Instant.now();
           long submissionId =
               insertSubmission(connection, sessionId, fullName, phone, validDrivingLicense, now);
           replaceInterests(connection, submissionId, carBrandIds);
+          return submissionId;
         },
         "Failed to save contact submission");
   }
@@ -150,16 +151,28 @@ public class ContactSubmissionRepository {
   }
 
   private void transactionalWrite(TransactionWork work, String failureMessage) {
+    transactionalWriteReturning(
+        connection -> {
+          work.execute(connection);
+          return null;
+        },
+        failureMessage);
+  }
+
+  private <T> T transactionalWriteReturning(
+      ReturningTransactionWork<T> work, String failureMessage) {
     try (Connection connection = dataSource.getConnection()) {
       connection.setAutoCommit(false);
       try {
-        work.execute(connection);
+        T result = work.execute(connection);
         connection.commit();
+        return result;
       } catch (SQLException failure) {
         rollbackAndThrowSql(failure, connection);
       } catch (RuntimeException failure) {
         rollbackAndThrowRuntime(failure, connection);
       }
+      throw new IllegalStateException("transaction failed without exception");
     } catch (SQLException e) {
       throw new RepositoryException(failureMessage, e);
     }
@@ -187,6 +200,11 @@ public class ContactSubmissionRepository {
   @FunctionalInterface
   private interface TransactionWork {
     void execute(Connection connection) throws SQLException;
+  }
+
+  @FunctionalInterface
+  private interface ReturningTransactionWork<T> {
+    T execute(Connection connection) throws SQLException;
   }
 
   private static long insertSubmission(

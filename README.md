@@ -2,7 +2,7 @@
 
 Micronaut contact form with car brand interests, session-scoped submissions, and Estonian/English UI.
 
-More detail: [PROJECT_NOTES.md](PROJECT_NOTES.md) (architecture, data model, time estimate).
+More detail: [PROJECT_NOTES.md](PROJECT_NOTES.md) (architecture, data model, time estimate). Business audit events: [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md).
 
 ## Requirements
 
@@ -77,6 +77,12 @@ See [docs/PRODUCTION.md](docs/PRODUCTION.md). Local `docker-compose.yml` and def
 1. Open `/`, fill all fields, choose car brands (nested list), save.
 2. Same browser session: use **Edit latest** / save again to change data; validation runs on every save.
 3. Language: drop-down (Estonian / English) sets `CARPICK_LANG` cookie.
+
+## Privacy and logging (GDPR-oriented)
+
+The contact form stores **personal data** (name, phone) in PostgreSQL. **Logs are not a second copy of that data:** audit events record only event type, timestamp, database `submissionId` where applicable, and validation **field names** (`errorFields`) — not names, phone numbers, session cookie values, or raw `session_id`. That reduces the risk that widely shared log files hold unnecessary personal data.
+
+Details and event list: [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md). CarPick is a teaching/demo app; a real production deployment would still need a lawful basis, retention policy, and data-subject rights processes beyond this repository.
 
 ## Troubleshooting
 
