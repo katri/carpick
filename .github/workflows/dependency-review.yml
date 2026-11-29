@@ -1,7 +1,12 @@
 name: Dependency Review
 
+# Library declarations only — not wrapper-only or workflow-only Dependabot PRs.
 on:
   pull_request:
+    paths:
+      - build.gradle
+      - build.gradle.kts
+      - settings.gradle*
 
 permissions:
   contents: read
