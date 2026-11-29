@@ -31,7 +31,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-core")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.webjars:bootstrap:5.3.3")
+    runtimeOnly("org.webjars:bootstrap:5.3.8")
     testImplementation("io.micronaut:micronaut-http-client")
     testImplementation("io.micronaut.test:micronaut-test-junit5")
     testImplementation("ch.qos.logback:logback-classic")
