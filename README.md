@@ -4,70 +4,99 @@ Micronaut contact form with car brand interests, session-scoped submissions, and
 
 ## Requirements
 
-- Java 17
-- Gradle (wrapper included)
-- PostgreSQL for local runs (Docker Compose below)
+- Docker (Compose) for the recommended full stack
+- Java 17 + Gradle (wrapper) for tests and optional host-side `run`
 
-## Local development
+## Run everything in Docker (recommended)
 
-The app uses PostgreSQL. Start the database, then run the app.
+Build the JAR on the host, then the image only copies it (avoids TLS and Gradle cache issues inside Docker).
 
 ```powershell
-docker compose up -d
-.\gradlew.bat run
+.\gradlew.bat prepareDocker
+docker compose up --build -d
 ```
 
-Open http://localhost:8080. Flyway applies migrations in `src/main/resources/db/migration` on startup.
+Open http://localhost:8080. Flyway migrates on startup.
+
+Detached mode:
+
+```powershell
+docker compose up --build -d
+docker compose logs -f app
+```
+
+Stop:
+
+```powershell
+docker compose down
+```
+
+Use `docker compose down -v` to remove the database volume.
+
+Inside Compose, the app uses `CARPICK_DB_HOST=postgres` (the service name). JDBC defaults for a host-run app still use `localhost` (see below).
+
+## Tests (host)
 
 ```powershell
 .\gradlew.bat check
 ```
 
-`check` does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mode only inside the test JVM.
+Does **not** need Docker: tests use in-memory H2 in PostgreSQL compatibility mode.
 
-### Database connection defaults
+## Troubleshooting
 
-These match `docker-compose.yml`:
+**Port 8080 already in use** — Stop `gradlew run`, an IDE run, or an existing `carpick` app container. Only one process can bind `:8080`.
 
-| Variable | Default |
-|----------|---------|
+**Two Postgres containers** (`db` and `postgres`) — Old compose project left running. Stop extras:
+
+```powershell
+docker compose down
+docker ps -a
+```
+
+Remove old stacks or rename services so only one Postgres publishes `5432`.
+
+**Docker build: JAR not found** — Run `.\gradlew.bat prepareDocker` before `docker compose build`.
+
+## Optional: app on host, Postgres in Docker
+
+Useful for IDE debugging with the same database:
+
+```powershell
+docker compose up -d postgres
+.\gradlew.bat run
+```
+
+| Variable | Default (host → published port) |
+|----------|----------------------------------|
 | `CARPICK_DB_HOST` | `localhost` |
 | `CARPICK_DB_PORT` | `5432` |
 | `CARPICK_DB_NAME` | `carpick` |
 | `CARPICK_DB_USER` | `carpick` |
 | `CARPICK_DB_PASSWORD` | `carpick` |
 
-Override for a remote or managed Postgres instance.
-
-Flyway needs `flyway-database-postgresql` on the runtime classpath (included in `build.gradle`).
-
 ## Production profile
 
-Enable secure cookies over HTTPS:
+Behind HTTPS, enable secure cookies:
 
 ```powershell
 $env:MICRONAUT_ENVIRONMENTS = "prod"
 .\gradlew.bat run
 ```
 
-`application-prod.properties` sets `carpick.cookies.secure=true`. Database settings still come from the same `CARPICK_DB_*` variables unless you override them in prod config or secrets.
+For a container deployment, set `MICRONAUT_ENVIRONMENTS=prod` in the app service environment and terminate TLS at the proxy.
+
+`application-prod.properties` only sets `carpick.cookies.secure=true`.
 
 ### Migrations
 
-See `src/main/resources/db/migration/README.md` for catalog vs submission tables and locale seed data.
+See `src/main/resources/db/migration/README.md`.
 
 ## Configuration summary
 
-| Context | Database | `carpick.cookies.secure` |
-|---------|----------|---------------------------|
-| default (local HTTP) | PostgreSQL | `false` |
-| `prod` | PostgreSQL | `true` |
-| tests | in-memory H2 (PostgreSQL mode) | `false` |
-
-## Stop Postgres
-
-```powershell
-docker compose down
-```
-
-Use `docker compose down -v` to delete the Docker volume and wipe local data.
+| How you run | Database host | `carpick.cookies.secure` (default) |
+|-------------|---------------|-------------------------------------|
+| `docker compose up` (app service) | `postgres` | `false` (HTTP to container) |
+| `gradlew run` + Compose Postgres | `localhost` | `false` |
+| `prod` profile | (env) | `true` |
+| tests | in-memory H2 | `false` |

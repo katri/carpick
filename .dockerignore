@@ -1,0 +1,11 @@
+.git
+.gitignore
+.gradle
+bin
+data
+.idea
+*.iml
+.env
+build/**
+!build/libs/
+!build/libs/*-all.jar

@@ -113,3 +113,9 @@ tasks.named("jacocoTestCoverageVerification") {
 tasks.named("check") {
     dependsOn(tasks.named("jacocoTestCoverageVerification"))
 }
+
+tasks.register("prepareDocker") {
+    group = "docker"
+    description = "Build the shadow JAR for docker compose (required before docker compose build)."
+    dependsOn(tasks.named("shadowJar"))
+}

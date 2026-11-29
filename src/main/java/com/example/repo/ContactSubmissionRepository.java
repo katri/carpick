@@ -12,6 +12,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +21,8 @@ import java.util.Optional;
 @Singleton
 @Requires(beans = DataSource.class)
 public class ContactSubmissionRepository {
+
+    private static final Calendar UTC = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
 
     private static final String FIND_BY_ID_AND_SESSION = """
             SELECT id, session_id, full_name, phone, valid_driving_license, created_at, updated_at
@@ -30,7 +34,7 @@ public class ContactSubmissionRepository {
             SELECT id, session_id, full_name, phone, valid_driving_license, created_at, updated_at
             FROM contact_submission
             WHERE session_id = ?
-            ORDER BY created_at DESC, id DESC
+            ORDER BY id DESC
             FETCH FIRST 1 ROW ONLY
             """;
 
@@ -197,9 +201,8 @@ public class ContactSubmissionRepository {
             statement.setString(2, fullName);
             statement.setString(3, phone);
             statement.setBoolean(4, validDrivingLicense);
-            Timestamp ts = Timestamp.from(now);
-            statement.setTimestamp(5, ts);
-            statement.setTimestamp(6, ts);
+            setTimestampUtc(statement, 5, now);
+            setTimestampUtc(statement, 6, now);
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -223,7 +226,7 @@ public class ContactSubmissionRepository {
             statement.setString(1, fullName);
             statement.setString(2, phone);
             statement.setBoolean(3, validDrivingLicense);
-            statement.setTimestamp(4, Timestamp.from(now));
+            setTimestampUtc(statement, 4, now);
             statement.setLong(5, submissionId);
             statement.setString(6, sessionId);
             return statement.executeUpdate();
@@ -269,9 +272,22 @@ public class ContactSubmissionRepository {
                 rs.getString("full_name"),
                 rs.getString("phone"),
                 rs.getBoolean("valid_driving_license"),
-                rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("updated_at").toInstant()
+                readInstant(rs, "created_at"),
+                readInstant(rs, "updated_at")
         );
+    }
+
+    private static void setTimestampUtc(PreparedStatement statement, int index, Instant instant)
+            throws SQLException {
+        statement.setTimestamp(index, Timestamp.from(instant), UTC);
+    }
+
+    private static Instant readInstant(ResultSet rs, String column) throws SQLException {
+        Timestamp timestamp = rs.getTimestamp(column, UTC);
+        if (timestamp == null) {
+            throw new SQLException("Null timestamp for column: " + column);
+        }
+        return timestamp.toInstant();
     }
 
     private record SubmissionHeader(

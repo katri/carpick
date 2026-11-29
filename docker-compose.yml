@@ -15,5 +15,23 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: carpick:local
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Europe/Tallinn
+      CARPICK_DB_HOST: postgres
+      CARPICK_DB_PORT: "5432"
+      CARPICK_DB_NAME: carpick
+      CARPICK_DB_USER: carpick
+      CARPICK_DB_PASSWORD: carpick
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   carpick_pg_data:
