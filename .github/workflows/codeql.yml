@@ -32,7 +32,7 @@ jobs:
           languages: java-kotlin
 
       - name: Compile for analysis
-        run: ./gradlew classes testClasses -x test --no-daemon
+        run: ./gradlew clean classes testClasses -x test --no-daemon --no-build-cache
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3

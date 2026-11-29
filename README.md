@@ -56,7 +56,7 @@ Report: `build/reports/jacoco/test/html/index.html`. Tests use in-memory H2; Doc
 Three complementary checks (no extra local setup):
 
 1. **Dependabot** ([`dependabot.yml`](.github/dependabot.yml)) — GitHub emails/alerts when a library in `build.gradle` has a known CVE, and can open weekly update PRs for Gradle and Actions.
-2. **Dependency Review** — On each PR, GitHub flags if the change **adds** a dependency with a high-severity advisory. After merge to `main`, CI submits the Gradle dependency list so the next PR can be compared.
+2. **Dependency Review** — On each PR, GitHub flags if the change **adds** a dependency with a high-severity advisory. Enable **Settings → Code security → Dependency graph** on GitHub first; after merge to `main`, CI submits the Gradle dependency list so the next PR can be compared.
 3. **CodeQL** ([`codeql.yml`](.github/workflows/codeql.yml)) — Scans **your Java code** for issues (injection, unsafe crypto, auth mistakes); on push to `main`, PRs targeting `main`, and weekly (Monday 06:30 UTC).
 
 ## Run app on host (optional)
